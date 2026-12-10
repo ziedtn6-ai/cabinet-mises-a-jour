@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Invitation — Staff</title>
+<style>
+  :root { --bleu: #1d6fa8; --bleu-c: #e8f1fa; --encre: #16325a; --gris: #5d6b82; --vert: #1f8a4c; --bord: #dfe6ee; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--encre); background: #f4f8fb; }
+  main { max-width: 560px; margin: 0 auto; padding: 28px 18px 40px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; margin-bottom: 18px; }
+  .logo span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--bleu); color: #fff; font-size: 22px; }
+  .carte { background: #fff; border: 1px solid var(--bord); border-radius: 16px; padding: 20px; margin-bottom: 14px; box-shadow: 0 6px 20px rgba(22,50,90,.06); }
+  h1 { font-size: 21px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 0 0 8px; }
+  .muted { color: var(--gris); font-size: 13.5px; }
+  button, a.btn { display: block; width: 100%; border: 0; border-radius: 11px; padding: 13px 14px; font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; background: var(--bleu); color: #fff; margin-top: 12px; }
+  button.sec, a.btn.sec { background: var(--bleu-c); color: var(--bleu); }
+  .ligne { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .ligne a.btn { margin-top: 8px; font-size: 13.5px; padding: 11px 6px; }
+  ol { margin: 6px 0 0 18px; padding: 0; } li { margin: 4px 0; }
+  .ok { color: var(--vert); font-weight: 700; }
+  .code { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; background: #f4f7fb; border: 1px dashed #c8d4e2; border-radius: 9px; padding: 8px 10px; word-break: break-all; margin-top: 8px; }
+  .cadenas { font-size: 12.5px; color: var(--gris); text-align: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><span>✚</span>Staff</div>
+
+  <div id="erreur" class="carte" hidden>
+    <h1>Lien d'invitation incomplet</h1>
+    <p class="muted">Le lien semble coupé. Demandez au confrère de vous renvoyer l'invitation, ou copiez le lien en entier (il est long, c'est normal).</p>
+  </div>
+
+  <div id="invit" hidden>
+    <div class="carte">
+      <h1>Invitation au groupe <span id="nomGroupe"></span></h1>
+      <p class="muted">Staff : cas cliniques anonymisés et visios entre médecins. Chiffré, sans serveur.</p>
+      <button id="ouvrir">Ouvrir Staff et rejoindre le groupe</button>
+      <p class="muted" id="apres" hidden style="margin-top:10px">Votre navigateur va demander d'ouvrir Staff : acceptez. Dans Staff, cliquez sur « Rejoindre le groupe ».<br>Staff s'ouvre sans proposer le groupe (ancienne version) ? Cliquez sur « Copier le code » plus bas, puis collez-le dans Staff (« Rejoindre ») avec Ctrl+V ou Cmd+V.</p>
+    </div>
+
+    <div class="carte" id="pasOuvert">
+      <h2>Staff n'est pas encore installé ?</h2>
+      <ol class="muted">
+        <li>Téléchargez et installez Staff (gratuit) :</li>
+      </ol>
+      <div class="ligne">
+        <a class="btn sec" id="dlWin" href="https://github.com/ziedtn6-ai/cabinet-mises-a-jour/releases/download/staff-essai/Staff-win-x64.exe">Windows</a>
+        <a class="btn sec" id="dlMacArm" href="https://github.com/ziedtn6-ai/cabinet-mises-a-jour/releases/download/staff-essai/Staff-mac-arm64.dmg">Mac (Apple M1…)</a>
+        <a class="btn sec" id="dlMacIntel" href="https://github.com/ziedtn6-ai/cabinet-mises-a-jour/releases/download/staff-essai/Staff-mac-x64.dmg">Mac (Intel)</a>
+      </div>
+      <ol class="muted" start="2">
+        <li>Revenez sur cette page et cliquez sur « Ouvrir Staff et rejoindre le groupe ».</li>
+      </ol>
+    </div>
+
+    <div class="carte">
+      <h2>Vous utilisez Staff dans l'application Cabinet ?</h2>
+      <p class="muted">Copiez l'invitation, puis ouvrez Cabinet et cliquez sur le bouton « Staff » : un bandeau vous propose de rejoindre le groupe.</p>
+      <button class="sec" id="copier">Copier l'invitation</button>
+      <button class="sec" id="copierCode">Copier le code seul</button>
+      <div class="code" id="code"></div>
+    </div>
+
+    <div class="cadenas">🔒 Le code du groupe reste dans votre navigateur : il n'est envoyé à aucun serveur.</div>
+  </div>
+</main>
+<script>
+(function () {
+  var brut = (location.hash || '').slice(1);
+  var parts = brut.split('~');
+  var m = (parts[0] || '').match(/^CAB1-[A-Za-z0-9_-]{43}(?:-[A-Za-z0-9_-]{43})?$/);
+  if (!m) { document.getElementById('erreur').hidden = false; return; }
+  var code = m[0], nom = '';
+  try { nom = decodeURIComponent(parts[1] || '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); } catch (e) {}
+  document.getElementById('invit').hidden = false;
+  document.getElementById('nomGroupe').textContent = nom ? '« ' + nom + ' »' : 'Staff';
+  document.getElementById('code').textContent = code;
+  document.title = 'Invitation' + (nom ? ' — ' + nom : '') + ' — Staff';
+
+  var ua = navigator.userAgent || '';
+  if (/Windows/i.test(ua)) document.getElementById('dlWin').className = 'btn';
+  else if (/Macintosh/i.test(ua)) document.getElementById('dlMacArm').className = 'btn';
+
+  document.getElementById('ouvrir').onclick = function () {
+    document.getElementById('apres').hidden = false;
+    location.href = 'staff://rejoindre#' + code + (nom ? '~' + encodeURIComponent(nom) : '');
+  };
+  var texte = 'Je t\'invite dans le groupe « ' + (nom || 'Staff') + ' » sur Staff.\nCode du groupe :\n' + code;
+  function copier(b, quoi, msg) {
+    function fait() { b.textContent = msg; }
+    function secours() { var t = document.createElement('textarea'); t.value = quoi; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); fait(); } catch (e) {} t.remove(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(quoi).then(fait, secours); else secours();
+  }
+  document.getElementById('copier').onclick = function () { copier(this, texte, '✓ Invitation copiée : ouvrez Staff dans Cabinet'); };
+  document.getElementById('copierCode').onclick = function () { copier(this, code, '✓ Code copié : collez-le dans Staff (« Rejoindre »)'); };
+})();
+</script>
+</body>
+</html>
