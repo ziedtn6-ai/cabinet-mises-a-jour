@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Salle d'attente">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-180.png">
+<title>Salle d'attente — Cabinet</title>
+<style>
+  :root { --enc:#16205a; --bleu:#1b6ca8; --fond:#f4f7fb; --bord:#e2e8f0; --gris:#64748b; --vert:#0f766e; --violet:#6d28d9; --orange:#c2410c }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+  html, body { margin:0; background:var(--fond); color:#0f172a; font:16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--bord); padding:calc(12px + env(safe-area-inset-top)) 16px 10px }
+  h1 { margin:0; font-size:19px; color:var(--enc) }
+  .etat { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--gris); margin-top:3px }
+  .point { width:9px; height:9px; border-radius:50%; background:#94a3b8; flex:none }
+  .point.ok { background:#16a34a; box-shadow:0 0 0 3px #dcfce7 } .point.vieux { background:#f59e0b } .point.ko { background:#dc2626 }
+  .compteurs { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px 16px 4px }
+  .compteurs button { border:1px solid var(--bord); background:#fff; border-radius:14px; padding:9px 4px; text-align:center; font:inherit; color:inherit }
+  .compteurs b { display:block; font-size:22px; color:var(--enc) } .compteurs span { font-size:11.5px; color:var(--gris) }
+  .compteurs button.on { border-color:var(--bleu); box-shadow:0 0 0 2px #dbeafe }
+  main { padding:8px 16px calc(24px + env(safe-area-inset-bottom)) }
+  .carte { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--bord); border-radius:16px; padding:12px 14px; margin-bottom:10px }
+  .num { width:40px; height:40px; border-radius:12px; background:#e8f1f8; color:var(--bleu); display:grid; place-items:center; font-weight:800; flex:none }
+  .carte.urgent { border-color:#fca5a5; background:#fff7f7 } .carte.urgent .num { background:#fee2e2; color:#b91c1c }
+  .nom { font-weight:700; font-size:16.5px } .sous { font-size:13px; color:var(--gris); margin-top:2px }
+  .motif { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:700; background:#e8f1f8; color:var(--bleu) }
+  .motif.controle { background:#ede9fe; color:var(--violet) } .motif.autre { background:#ecfdf5; color:var(--vert) }
+  .attente { margin-left:auto; text-align:right; font-size:13px; color:var(--gris); flex:none } .attente b { display:block; font-size:16px; color:#0f172a }
+  .attente.long b { color:var(--orange) }
+  .vide { text-align:center; color:var(--gris); padding:44px 10px } .vide div { font-size:42px }
+  .alerte { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; border-radius:12px; padding:10px 12px; font-size:14px; margin:10px 0 }
+  .alerte.ko { background:#fef2f2; border-color:#fecaca; color:#b91c1c }
+  .pied { text-align:center; font-size:12px; color:#94a3b8; margin-top:18px }
+  .btn { border:0; background:var(--enc); color:#fff; border-radius:12px; padding:11px 16px; font:600 15px inherit }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titre">Salle d'attente</h1>
+  <div class="etat"><span class="point" id="point"></span><span id="etat">Connexion…</span></div>
+</header>
+<div class="compteurs" id="compteurs">
+  <button data-f="tous" class="on"><b id="n-tous">–</b><span>En attente</span></button>
+  <button data-f="consultation"><b id="n-consultation">–</b><span>Consultations</span></button>
+  <button data-f="controle"><b id="n-controle">–</b><span>Contrôles</span></button>
+  <button data-f="vus" disabled><b id="n-vus">–</b><span>Déjà vus</span></button>
+</div>
+<main id="liste"></main>
+<script>
+'use strict';
+const RELAIS_DEFAUT = 'https://cabinet-salle.ziedtn6.workers.dev';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const b64d = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+let canal = null, cle = null, relais = RELAIS_DEFAUT, donnees = null, filtre = 'tous', ws = null, essais = 0, minuteurPing = null;
+
+// Le lien vient du code affiché dans Cabinet › Administration : …/salle/#<canal>.<clé>[.<relais>]
+// La partie après « # » n'est jamais envoyée sur Internet. Elle est gardée sur ce téléphone.
+function lireLien() {
+  let h = location.hash.slice(1);
+  try { if (!h) h = localStorage.getItem('cabinet-salle') || ''; else localStorage.setItem('cabinet-salle', h); } catch (e) {}
+  const p = h.split('.');
+  if (p.length < 2 || !/^[A-Za-z0-9_-]{22,64}$/.test(p[0]) || !/^[A-Za-z0-9_-]{43}$/.test(p[1])) return false;
+  canal = p[0];
+  if (p[2]) { try { relais = new TextDecoder().decode(b64d(p[2])); } catch (e) {} }
+  return crypto.subtle.importKey('raw', b64d(p[1]), 'AES-GCM', false, ['decrypt']).then(k => { cle = k; return true; });
+}
+async function dechiffrer(texte) {
+  const b = b64d(texte.trim());
+  const clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode(canal) }, cle, b.slice(12));
+  return JSON.parse(new TextDecoder().decode(clair));
+}
+async function recevoir(texte) {
+  try { donnees = await dechiffrer(texte); essais = 0; afficher(); }
+  catch (e) { etat('ko', 'Données illisibles : le code a peut-être été changé. Scannez le nouveau code dans Cabinet › Administration.'); }
+}
+function etat(classe, texte) { $('point').className = 'point ' + classe; $('etat').textContent = texte; }
+
+const categorie = m => /contr[ôo]le/i.test(m) ? 'controle' : /consult/i.test(m) ? 'consultation' : 'autre';
+const hm = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+function duree(min) { return min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0'); }
+function afficher() {
+  if (!donnees) return;
+  $('titre').textContent = donnees.cabinet || 'Salle d\'attente';
+  const maintenant = Date.now(), maj = new Date(donnees.maj).getTime(), age = Math.round((maintenant - maj) / 60000);
+  // Le PC du cabinet renvoie l'état toutes les 5 minutes : au-delà de 12 minutes sans nouvelles, on prévient
+  if (age > 12) etat('vieux', 'Pas de nouvelles du cabinet depuis ' + duree(age) + ' (PC éteint ou sans Internet)');
+  else etat(ws && ws.readyState === 1 ? 'ok' : 'vieux', 'Mis à jour à ' + hm(donnees.maj) + (ws && ws.readyState === 1 ? ' · en direct' : ''));
+  const L = (donnees.attente || []).map(p => Object.assign({ cat: categorie(p.motif) }, p));
+  $('n-tous').textContent = L.length;
+  $('n-consultation').textContent = L.filter(p => p.cat === 'consultation').length;
+  $('n-controle').textContent = L.filter(p => p.cat === 'controle').length;
+  $('n-vus').textContent = donnees.vus || 0;
+  const V = filtre === 'tous' ? L : L.filter(p => p.cat === filtre);
+  // Urgences d'abord, puis ordre d'arrivée
+  V.sort((a, b) => (b.prio === 'urgent') - (a.prio === 'urgent') || String(a.arrivee).localeCompare(String(b.arrivee)));
+  $('liste').innerHTML = (age > 12 ? '<div class="alerte">La liste date de ' + hm(donnees.maj) + '. Elle se mettra à jour dès que le PC du cabinet sera allumé et connecté.</div>' : '')
+    + (V.length ? V.map(p => {
+      const min = p.arrivee ? Math.max(0, Math.round((maintenant - new Date(p.arrivee).getTime()) / 60000)) : null;
+      return `<div class="carte${p.prio === 'urgent' ? ' urgent' : ''}"><div class="num">${p.num != null ? esc(p.num) : '•'}</div>
+        <div style="min-width:0"><div class="nom">${esc(p.nom)}</div><div class="sous"><span class="motif ${p.cat}">${esc(p.motif)}</span>${p.prio === 'urgent' ? ' <b style="color:#b91c1c">Urgent</b>' : ''} · arrivé(e) à ${esc(p.heure || hm(p.arrivee))}</div></div>
+        <div class="attente${min >= 45 ? ' long' : ''}">${min != null ? '<b>' + duree(min) + '</b>d\'attente' : ''}</div></div>`;
+    }).join('') : `<div class="vide"><div>🪑</div>${filtre === 'tous' ? 'Personne en salle d\'attente.' : filtre === 'controle' ? 'Aucun contrôle en attente.' : 'Aucune consultation en attente.'}</div>`)
+    + '<div class="pied">🔒 Chiffré de bout en bout · ' + (donnees.vus || 0) + ' patient(s) déjà vu(s) aujourd\'hui</div>';
+}
+document.querySelectorAll('#compteurs button[data-f]').forEach(b => b.onclick = () => {
+  if (b.disabled) return; filtre = b.dataset.f;
+  document.querySelectorAll('#compteurs button').forEach(x => x.classList.toggle('on', x === b)); afficher();
+});
+
+// En direct par WebSocket ; sinon interrogation toutes les 30 s
+async function charger() {
+  try {
+    const r = await fetch(relais + '/c/' + canal, { cache: 'no-store' });
+    if (r.status === 404) { etat('vieux', 'En attente du PC du cabinet…'); $('liste').innerHTML = '<div class="vide"><div>⏳</div>Aucune donnée pour le moment. Ouvrez Cabinet sur le PC du cabinet.</div>'; return; }
+    if (!r.ok) throw new Error(r.status);
+    await recevoir(await r.text());
+  } catch (e) { etat('ko', 'Pas de connexion Internet'); }
+}
+function direct() {
+  if (ws && ws.readyState <= 1) return;
+  try { ws = new WebSocket(relais.replace(/^http/, 'ws') + '/c/' + canal + '/ws'); } catch (e) { return; }
+  ws.onopen = () => { essais = 0; clearInterval(minuteurPing); minuteurPing = setInterval(() => { try { ws.send('ping'); } catch (e) {} }, 25000); afficher(); };
+  ws.onmessage = ev => { if (ev.data !== 'pong') recevoir(ev.data); };
+  ws.onclose = ev => {
+    clearInterval(minuteurPing); afficher();
+    if (ev.code === 4000) { etat('ko', 'Ce téléphone a été délié. Scannez le nouveau code dans Cabinet › Administration.'); return; }
+    setTimeout(direct, Math.min(30000, 1000 * Math.pow(2, essais++)));
+  };
+}
+setInterval(() => { if (!ws || ws.readyState !== 1) charger(); else afficher(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && canal) { charger(); direct(); } });
+
+(async () => {
+  let ok = false;
+  try { ok = await lireLien(); } catch (e) {}
+  if (!ok) {
+    etat('ko', 'Lien incomplet');
+    $('liste').innerHTML = '<div class="vide"><div>📱</div>Pour relier ce téléphone, ouvrez <b>Cabinet › Administration › Salle d\'attente sur votre téléphone</b> sur le PC du cabinet, puis visez le code avec l\'appareil photo.</div>';
+    return;
+  }
+  await charger(); direct();
+})();
+</script>
+</body>
+</html>
