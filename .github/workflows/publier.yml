@@ -20,9 +20,10 @@ jobs:
           for f in $(cat FICHIERS); do cat morceaux/"$f".part-* > publication/"$f"; done
           cp latest.json publication/
           # Staff (facultatif) : installateurs remplacés dans la version d'essai « staff-essai »
-          mkdir -p staff
-          if [ -f STAFF ]; then for f in $(cat STAFF); do cat morceaux/"$f".part-* > staff/"$f"; done; fi
-          cp -n staff/* publication/ 2>/dev/null || true
+          # (dossier « staff-pub » : le dossier « staff » du dépôt contient la page d'invitation)
+          mkdir -p staff-pub
+          if [ -f STAFF ]; then for f in $(cat STAFF); do cat morceaux/"$f".part-* > staff-pub/"$f"; done; fi
+          cp -n staff-pub/* publication/ 2>/dev/null || true
           (cd publication && sha256sum -c ../SHA256SUMS)
           for f in $(cat STAFF 2>/dev/null); do rm -f publication/"$f"; done
       - name: Release
@@ -33,7 +34,7 @@ jobs:
       - name: Staff
         if: ${{ hashFiles('STAFF') != '' }}
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release upload staff-essai staff/* -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload staff-essai staff-pub/* -R "$GITHUB_REPOSITORY" --clobber
       - name: Suppression de la branche de publication
         if: ${{ success() }}
         run: git push origin --delete "${GITHUB_REF_NAME}"
