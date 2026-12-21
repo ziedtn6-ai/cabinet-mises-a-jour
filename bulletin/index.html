@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulletin Reco — recommandations médicales du jour</title>
+<meta name="claude:search" content="Application médicale qui récupère chaque jour sur PubMed, Europe PMC et medRxiv les recommandations et guidelines récentes par spécialité, affiche leur abstract officiel traduit en français, et le lit à voix haute avec une voix naturelle. Le médecin ajoute une clé API Gemini gratuite (lien et explication dans l'app) qui assure à la fois la traduction française et la voix naturelle. Chaque recommandation garde son lien source vérifiable. Destinée aux médecins par spécialité : médecine générale, cardiologie, gynécologie, oncologie, etc.">
+<style>
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{
+  --bg:#f4f7fb;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --teal:#0d9488;--teal2:#0f766e;--tealbg:#ecfdf5;--amber:#9a3412;--amberbg:#fff7ed;--amberln:#fed7aa;
+  --blue:#1d4ed8;--shadow:0 1px 3px rgba(15,23,42,.06)
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:820px;margin:0 auto;padding:18px 15px 70px}
+a{color:var(--teal2)}
+h1{font-size:20px;margin:0}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 16px 44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+label{display:block;font-size:13px;font-weight:600;color:#334155;margin:0 0 6px}
+select,input[type=text],input[type=password]{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff}
+.rowflex{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.rowflex>div{flex:1;min-width:180px}
+button{border:0;border-radius:11px;padding:12px 18px;font:600 15px inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.primary{background:var(--teal);color:#fff}
+.primary:active{background:var(--teal2)}
+.primary:disabled{opacity:.5;cursor:default}
+.ghost{background:#eef2f7;color:#334155}
+.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;background:#fff;color:#334155;border-radius:0;font-weight:600;padding:10px}
+.seg button.on{background:var(--teal);color:#fff}
+small,.foot{font-size:12.5px;color:var(--muted)}
+.state{text-align:center;padding:26px 12px;color:var(--muted)}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #cbd5e1;border-top-color:var(--teal);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.reco{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.reco.speaking{outline:2px solid var(--teal);outline-offset:2px}
+.reco .num{display:inline-block;background:var(--tealbg);color:var(--teal2);font-weight:700;font-size:12px;border-radius:7px;padding:2px 8px;margin-bottom:7px}
+.reco .t{font-weight:700;font-size:15px;margin-bottom:4px}
+.reco .meta{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.reco .abs{font-size:14px;color:#1e293b;white-space:pre-wrap}
+.reco .lnk{display:inline-block;margin-top:9px;font-size:13px;font-weight:600;text-decoration:none}
+.reco .lnk:hover{text-decoration:underline}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--teal2)}
+.warn{background:var(--amberbg);border:1px solid var(--amberln);color:var(--amber);font-size:13px;border-radius:11px;padding:11px 13px;margin:10px 0}
+.empty{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;text-align:center;padding:24px;color:var(--muted);font-size:14px}
+.bar{position:sticky;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 15px;margin:0 -15px -70px;display:flex;gap:9px;align-items:center}
+.bar .primary{flex:1}
+.key-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.key-links a{font-size:12.5px;background:#eff6ff;color:var(--blue);padding:6px 11px;border-radius:9px;text-decoration:none;font-weight:600}
+.howkey{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:10px 12px}
+.howkey>summary{cursor:pointer;font-weight:600;color:var(--teal2);font-size:13.5px;list-style:none}
+.howkey>summary::-webkit-details-marker{display:none}
+.howkey ol{margin:10px 0 6px;padding-left:20px}
+.howkey li{margin:5px 0;font-size:13px;color:#334155;line-height:1.5}
+.howkey a{color:var(--blue);font-weight:600}
+.howkey .note{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.hide{display:none!important}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;vertical-align:middle;margin-left:6px}
+.tag.src{background:#dcfce7;color:#166534}
+.tag.epmc{background:#fef9c3;color:#854d0e}
+.tag.prep{background:#fae8ff;color:#86198f}
+.tag.fr{background:#dbeafe;color:#1e40af}
+.disc{font-size:12px;color:var(--muted);margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+/* mode mains libres (téléphone en voiture) : gros bouton, barre collée en bas */
+body.mainslibres .bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);z-index:50}
+body.mainslibres #play{font-size:19px;padding:18px;border-radius:14px}
+body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand"><div class="logo">🩺</div><h1>Bulletin Reco</h1></div>
+  <p class="sub">Les recommandations médicales récentes de votre spécialité, résumées et lues à voix haute. Sources vérifiables : PubMed, Europe PMC et medRxiv.</p>
+
+  <!-- Réglages -->
+  <div class="card">
+    <div class="rowflex">
+      <div>
+        <label for="spec">Spécialité</label>
+        <select id="spec"></select>
+      </div>
+      <div>
+        <label for="periode">Période</label>
+        <select id="periode">
+          <option value="30">30 derniers jours</option>
+          <option value="90">3 derniers mois</option>
+          <option value="180" selected>6 derniers mois</option>
+          <option value="365">12 derniers mois</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- clé API Gemini : traduction française + voix naturelle, gratuite -->
+    <div id="blocIA" style="margin-top:14px">
+      <label for="apikey">Clé API Gemini <small>(gratuite — stockée uniquement sur cet appareil)</small></label>
+      <input type="password" id="apikey" placeholder="collez votre clé Gemini ici" autocomplete="off">
+      <input type="hidden" id="prov" value="gemini">
+      <details class="howkey" style="margin-top:10px">
+        <summary>🔑 Comment obtenir une clé gratuite (2 minutes)</summary>
+        <ol>
+          <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li>
+          <li>Connectez-vous avec un compte Google.</li>
+          <li>Cliquez sur <b>« Create API key »</b> (Créer une clé API).</li>
+          <li>Copiez la clé générée et collez-la dans le champ ci-dessus.</li>
+        </ol>
+        <p class="note">La clé reste sur votre appareil, n'est envoyée qu'à Google pour traduire et lire les résumés, et donne droit à un usage quotidien gratuit largement suffisant pour ce bulletin. Avec la clé, les résumés sont traduits en français et lus avec une voix naturelle.</p>
+      </details>
+      <small id="iaInfo" style="display:block;margin-top:8px"></small>
+    </div>
+
+    <div class="btns">
+      <button class="primary" id="go">Charger les recommandations du jour</button>
+    </div>
+  </div>
+
+  <!-- Résultats -->
+  <div id="results"></div>
+
+  <details class="card" style="margin-top:4px">
+    <summary style="cursor:pointer;font-weight:700;color:var(--teal2);font-size:14px">📰 Revues francophones à consulter</summary>
+    <p class="foot" style="margin-top:8px">Ces sources éditoriales nécessitent une connexion sur leur site et ne peuvent pas être lues automatiquement par l'application. À ouvrir vous-même :</p>
+    <div class="key-links" style="margin-top:4px">
+      <a href="https://www.jim.fr" target="_blank" rel="noopener">JIM — Journal International de Médecine →</a>
+      <a href="https://www.has-sante.fr/jcms/fc_2875171/fr/toutes-les-recommandations" target="_blank" rel="noopener">HAS — Recommandations (France) →</a>
+      <a href="https://ansm.sante.fr/actualites" target="_blank" rel="noopener">ANSM — Actualités (France) →</a>
+      <a href="https://www.revmed.ch" target="_blank" rel="noopener">Revue Médicale Suisse →</a>
+      <a href="https://www.ineas.tn/fr/actualites" target="_blank" rel="noopener">INEAS — Tunisie →</a>
+    </div>
+  </details>
+
+  <p class="disc">
+    <strong>Avertissement.</strong> Bulletin Reco affiche des publications indexées sur PubMed (NCBI), Europe PMC et medRxiv. Les préprints medRxiv ne sont <em>pas encore relus par les pairs</em> et sont signalés comme tels. Les résumés présentés sont les <em>abstracts officiels</em> des articles ; la clé API, si elle est utilisée, sert uniquement à les <em>traduire</em> et à produire la voix, sans reformulation du contenu clinique. Vérifiez toujours la source d'origine avant toute décision thérapeutique. Cet outil ne remplace pas la lecture intégrale des recommandations.
+  </p>
+
+</div>
+
+<!-- Barre de lecture (apparaît quand il y a des résultats) -->
+<div class="bar hide" id="bar">
+  <button class="primary" id="play">▶ Écouter le bulletin</button>
+  <button class="ghost" id="stopBtn">■</button>
+</div>
+
+<script>
+"use strict";
+(function(){
+  var EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
+
+  // ---- Spécialités de Cabinet → requêtes PubMed ciblées guidelines ----
+  // chaque "q" est un terme PubMed ; on filtre sur les types guideline/consensus
+  // q = requête PubMed ([tiab]) ; kw = mots-clés simples (Europe PMC) ; rx = mots-clés de filtrage des préprints medRxiv (sur le titre)
+  var SPECS = [
+    {id:"generale",   nom:"Médecine générale",        q:'"primary care"[tiab] OR "general practice"[tiab] OR "family medicine"[tiab]', kw:'"primary care" OR "general practice" OR "family medicine"', rx:['primary care','general practice','family medicine']},
+    {id:"cardio",     nom:"Cardiologie",              q:'cardiology[tiab] OR "cardiovascular"[tiab] OR hypertension[tiab] OR "heart failure"[tiab] OR "atrial fibrillation"[tiab]', kw:'cardiology OR cardiovascular OR hypertension OR "heart failure"', rx:['cardio','heart','hypertension','atrial','coronary']},
+    {id:"gyneco",     nom:"Gynécologie-obstétrique",  q:'gynecology[tiab] OR obstetric*[tiab] OR pregnancy[tiab] OR contraception[tiab]', kw:'gynecology OR obstetrics OR pregnancy OR contraception', rx:['gyneco','obstetric','pregnancy','contracept','maternal']},
+    {id:"onco",       nom:"Oncologie",                q:'oncology[tiab] OR cancer[tiab] OR chemotherapy[tiab] OR tumor[tiab]', kw:'oncology OR cancer OR chemotherapy OR tumour', rx:['cancer','oncolog','tumor','tumour','chemotherapy']},
+    {id:"endocrino",  nom:"Endocrinologie / Diabète", q:'diabetes[tiab] OR thyroid[tiab] OR endocrine[tiab] OR obesity[tiab]', kw:'diabetes OR thyroid OR endocrine OR obesity', rx:['diabet','thyroid','endocrin','obesity']},
+    {id:"gastro",     nom:"Gastro-entérologie",       q:'gastroenterology[tiab] OR "inflammatory bowel"[tiab] OR hepatitis[tiab] OR "liver disease"[tiab]', kw:'gastroenterology OR "inflammatory bowel" OR hepatitis OR "liver disease"', rx:['gastro','bowel','hepat','liver','colitis','crohn']},
+    {id:"pneumo",     nom:"Pneumologie",              q:'pulmonary[tiab] OR asthma[tiab] OR COPD[tiab] OR "respiratory"[tiab]', kw:'pulmonary OR asthma OR COPD OR respiratory', rx:['pulmonary','asthma','copd','respiratory','lung']},
+    {id:"neuro",      nom:"Neurologie",               q:'neurology[tiab] OR stroke[tiab] OR epilepsy[tiab] OR migraine[tiab] OR "multiple sclerosis"[tiab]', kw:'neurology OR stroke OR epilepsy OR migraine OR "multiple sclerosis"', rx:['neurolog','stroke','epilep','migraine','sclerosis','parkinson']},
+    {id:"psy",        nom:"Psychiatrie",              q:'psychiatry[tiab] OR depression[tiab] OR anxiety[tiab] OR "mental health"[tiab]', kw:'psychiatry OR depression OR anxiety OR "mental health"', rx:['psychiatr','depress','anxiety','mental health','bipolar']},
+    {id:"ophta",      nom:"Ophtalmologie",            q:'ophthalmology[tiab] OR glaucoma[tiab] OR "macular degeneration"[tiab] OR cataract[tiab]', kw:'ophthalmology OR glaucoma OR "macular degeneration" OR cataract', rx:['ophthalmo','glaucoma','macular','cataract','retina']},
+    {id:"chirurgie",  nom:"Chirurgie",                q:'surgery[tiab] OR surgical[tiab] OR perioperative[tiab]', kw:'surgery OR surgical OR perioperative', rx:['surg','perioperative']},
+    {id:"dentaire",   nom:"Médecine dentaire",        q:'dentistry[tiab] OR "oral health"[tiab] OR periodontal[tiab] OR dental[tiab]', kw:'dentistry OR "oral health" OR periodontal OR dental', rx:['dental','dentist','oral health','periodont']},
+    {id:"pediatrie",  nom:"Pédiatrie",                q:'pediatric*[tiab] OR paediatric*[tiab] OR "child health"[tiab] OR neonat*[tiab]', kw:'pediatric OR paediatric OR "child health" OR neonatal', rx:['pediatr','paediatr','child','neonat','infant']},
+    {id:"infectio",   nom:"Infectiologie",            q:'"infectious disease*"[tiab] OR antibiotic*[tiab] OR antimicrobial[tiab] OR vaccine[tiab]', kw:'"infectious disease" OR antibiotic OR antimicrobial OR vaccine', rx:['infect','antibiotic','antimicrobial','vaccine','sepsis']}
+  ];
+  var TYPEFILTER = '("guideline"[ptyp] OR "practice guideline"[ptyp] OR "consensus development conference"[ptyp])';
+
+  // ---------- helpers ----------
+  var $ = function(id){ return document.getElementById(id); };
+  function el(tag, cls, html){ var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  var LS = { get:function(k,d){ try{var v=localStorage.getItem("breco_"+k);return v==null?d:v;}catch(e){return d;} },
+             set:function(k,v){ try{localStorage.setItem("breco_"+k,v);}catch(e){} } };
+
+  // ---------- paramètres d'URL (ex. ?spec=cardio&auto=1 depuis Cabinet) ----------
+  var PARAMS = (function(){ var o={}; (location.search||"").replace(/^\?/,"").split("&").forEach(function(p){ if(!p)return; var kv=p.split("="); o[decodeURIComponent(kv[0])]=decodeURIComponent((kv[1]||"").replace(/\+/g," ")); }); return o; })();
+  // Associe un libellé de spécialité (texte libre de Cabinet) à un id de spécialité du bulletin.
+  function specVersId(txt){
+    if(!txt) return "";
+    var s=String(txt).toLowerCase();
+    if(/cardiolog/.test(s)) return "cardio";
+    if(/p[ée]diatr/.test(s)) return "pediatrie";
+    if(/gyn[ée]co|obst[ée]tri/.test(s)) return "gyneco";
+    if(/oncolog|canc[ée]rolog/.test(s)) return "onco";
+    if(/endocrin|diab[ée]t|thyro/.test(s)) return "endocrino";
+    if(/gastro|h[ée]pato|endoscop/.test(s)) return "gastro";
+    if(/pneumo|respir|pulmo/.test(s)) return "pneumo";
+    if(/neurolog/.test(s)) return "neuro";
+    if(/psychiatr|psy\b/.test(s)) return "psy";
+    if(/ophtalmo/.test(s)) return "ophta";
+    if(/dentaire|dentist|odontolog/.test(s)) return "dentaire";
+    if(/chirurg/.test(s)) return "chirurgie";
+    if(/infectio|maladies infectieuses/.test(s)) return "infectio";
+    if(/g[ée]n[ée]ral|famille|family/.test(s)) return "generale";
+    // un id déjà valide passe tel quel
+    if(SPECS.some(function(x){return x.id===s;})) return s;
+    return "";
+  }
+
+  // ---------- remplir spécialités ----------
+  var sel = $("spec");
+  SPECS.forEach(function(s){ var o=el("option"); o.value=s.id; o.textContent=s.nom; sel.appendChild(o); });
+  var specDemande = specVersId(PARAMS.spec);
+  sel.value = specDemande || LS.get("spec","generale");
+  $("periode").value = LS.get("periode","90");
+
+  // ---------- voix (synthèse de l'appareil, repli de lecture) ----------
+  var synth = window.speechSynthesis, voices=[];
+  function remplirVoix(){ if(synth) voices = synth.getVoices(); }
+  if(synth){ remplirVoix(); if(synth.onvoiceschanged!==undefined) synth.onvoiceschanged=remplirVoix; }
+
+  // ---------- mode unique : clé API Gemini (traduction FR + voix naturelle) ----------
+  var mode = "ia";
+  $("apikey").value = LS.get("key_gemini","");
+  $("iaInfo").textContent = $("apikey").value ? "Clé enregistrée : les résumés seront traduits en français et lus avec une voix naturelle." : "Sans clé, les résumés restent en anglais. Dépliez l'aide ci-dessus pour en créer une gratuitement.";
+  $("apikey").addEventListener("change",function(){
+    var k=$("apikey").value.trim(); LS.set("key_gemini",k);
+    $("iaInfo").textContent = k ? "Clé enregistrée : les résumés seront traduits en français et lus avec une voix naturelle." : "Sans clé, les résumés restent en anglais. Dépliez l'aide ci-dessus pour en créer une gratuitement.";
+  });
+
+  // ---------- PubMed ----------
+  function sleep(ms){ return new Promise(function(r){setTimeout(r,ms);}); }
+
+  // fetch JSON avec réessai automatique si NCBI renvoie "rate limit exceeded" (3 req/s sans clé)
+  function fetchJsonRetry(url, essais){
+    essais = essais==null ? 4 : essais;
+    return fetch(url).then(function(r){ return r.json().catch(function(){ return {}; }); }).then(function(j){
+      if(j && j.error && /rate limit/i.test(j.error)){
+        if(essais<=0) throw new Error("PubMed occupé (limite de requêtes). Réessayez dans un instant.");
+        return sleep(700).then(function(){ return fetchJsonRetry(url, essais-1); });
+      }
+      return j;
+    });
+  }
+
+  function rechercher(specQ, reldate){
+    var term = "("+specQ+") AND "+TYPEFILTER;
+    var url = EUTILS+"esearch.fcgi?db=pubmed&retmode=json&retmax=6&sort=pub+date&datetype=pdat&reldate="+reldate+"&term="+encodeURIComponent(term);
+    return fetchJsonRetry(url).then(function(j){ return (j.esearchresult && j.esearchresult.idlist) || []; });
+  }
+  function resumes(ids){
+    var url = EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(",");
+    return fetchJsonRetry(url).then(function(j){
+      var d=j.result||{}; return (d.uids||[]).map(function(id){
+        var a=d[id]||{};
+        return { pmid:id, titre:a.title||"(sans titre)", revue:a.fulljournalname||a.source||"", date:a.pubdate||"",
+                 type:(a.pubtype||[]).join(", "), doi:(a.elocationid||"") };
+      });
+    });
+  }
+  function fetchTextRetry(url, essais){
+    essais = essais==null ? 4 : essais;
+    return fetch(url).then(function(r){ return r.text(); }).then(function(txt){
+      if(/rate limit exceeded/i.test(txt) && !/<PubmedArticle/i.test(txt)){
+        if(essais<=0) return "";
+        return sleep(700).then(function(){ return fetchTextRetry(url, essais-1); });
+      }
+      return txt;
+    });
+  }
+  function abstractDe(pmid){
+    var url = EUTILS+"efetch.fcgi?db=pubmed&id="+pmid+"&retmode=xml";
+    return fetchTextRetry(url).then(function(xml){
+      try{
+        var doc=new DOMParser().parseFromString(xml,"text/xml");
+        var nodes=doc.getElementsByTagName("AbstractText");
+        if(!nodes.length) return "";
+        var parts=[];
+        for(var i=0;i<nodes.length;i++){
+          var lab=nodes[i].getAttribute("Label");
+          var txt=(nodes[i].textContent||"").trim();
+          if(txt) parts.push((lab?("["+lab+"] "):"")+txt);
+        }
+        return parts.join("\n\n");
+      }catch(e){ return ""; }
+    });
+  }
+
+  // ---------- Europe PMC (guidelines indexées, API ouverte ; CORS parfois bloqué → échec silencieux) ----------
+  function rechercherEuropePMC(kw, reldate){
+    var depuis = new Date(Date.now() - reldate*864e5).toISOString().slice(0,10);
+    var query = '('+kw+') AND (PUB_TYPE:"Guideline" OR PUB_TYPE:"Consensus Development Conference") AND (FIRST_PDATE:['+depuis+' TO 3000-01-01])';
+    var url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query="+encodeURIComponent(query)+"&format=json&pageSize=6&sort="+encodeURIComponent("P_PDATE_D desc");
+    return fetch(url).then(function(r){ if(!r.ok) throw new Error("EuropePMC "+r.status); return r.json(); })
+      .then(function(j){
+        var res=(j.resultList&&j.resultList.result)||[];
+        return res.map(function(a){
+          return { source:"europepmc", pmid:a.pmid||null, id:a.id, src:a.source||"MED",
+                   titre:a.title||"(sans titre)", revue:a.journalTitle||a.bookOrReportDetails&&a.bookOrReportDetails.publisher||"", date:a.firstPublicationDate||a.pubYear||"",
+                   type:(a.pubType||""), doi:a.doi||"", abs:a.abstractText||"",
+                   lien: a.pmid ? ("https://europepmc.org/article/MED/"+a.pmid) : ("https://europepmc.org/article/"+(a.source||"MED")+"/"+a.id) };
+        });
+      });
+  }
+  // ---------- medRxiv (préprints récents, CORS ouvert ; filtrés par mots-clés sur le titre) ----------
+  function rechercherMedrxiv(rxList, reldate){
+    var fin = new Date().toISOString().slice(0,10);
+    var debut = new Date(Date.now() - Math.min(reldate,120)*864e5).toISOString().slice(0,10);
+    var url = "https://api.biorxiv.org/details/medrxiv/"+debut+"/"+fin+"/0/json";
+    return fetch(url).then(function(r){ if(!r.ok) throw new Error("medRxiv "+r.status); return r.json(); })
+      .then(function(j){
+        var coll=(j.collection)||[];
+        var vus={};
+        var filtre = coll.filter(function(p){
+          var t=(p.title||"").toLowerCase();
+          if(!rxList.some(function(k){ return t.indexOf(k)>=0; })) return false;
+          if(vus[p.doi]) return false; vus[p.doi]=1; return true;
+        }).slice(0,4);
+        return filtre.map(function(p){
+          return { source:"medrxiv", doi:p.doi, titre:p.title||"(sans titre)", revue:"Préprint medRxiv", date:p.date||"",
+                   type:"Préprint (non relu par les pairs)", abs:p.abstract||"",
+                   lien:"https://www.medrxiv.org/content/10.1101/"+p.doi };
+        });
+      });
+  }
+
+  // ---------- traduction gratuite (sans clé) via l'endpoint public Google ----------
+  // Peut être bloquée par CORS selon le réseau : en cas d'échec, la cascade bascule sur la clé API.
+  function traduireGratuit(texte){
+    if(!texte) return Promise.resolve(null);
+    // on découpe en segments courts (l'endpoint gratuit limite la longueur)
+    var segments = texte.match(/[\s\S]{1,900}(?=\s|$)/g) || [texte];
+    var faits=[];
+    var chaine = segments.reduce(function(acc, seg){
+      return acc.then(function(){
+        var u="https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fr&dt=t&q="+encodeURIComponent(seg);
+        return fetch(u).then(function(r){ if(!r.ok) throw new Error("trad "+r.status); return r.json(); })
+          .then(function(j){ faits.push((j&&j[0]?j[0].map(function(x){return x[0];}).join(''):'')); });
+      });
+    }, Promise.resolve());
+    return chaine.then(function(){ var out=faits.join(''); return out && out.trim() ? out.trim() : null; });
+  }
+
+  // ---------- traduction (via clé API) ----------
+  function traduire(texte){
+    var p=$("prov").value, key=$("apikey").value.trim();
+    if(!key) return Promise.resolve(null);
+    var prompt = "Traduis fidèlement en français cet abstract médical, SANS rien ajouter, retirer ou reformuler cliniquement. Garde les chiffres, doses et termes exacts. Réponds uniquement par la traduction :\n\n"+texte;
+    if(p==="gemini"){
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(key),{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(j.error) throw new Error(j.error.message||"Gemini");
+        return (((j.candidates||[])[0]||{}).content||{}).parts.map(function(x){return x.text;}).join("");
+      });
+    }
+    if(p==="openai"){
+      return fetch("https://api.openai.com/v1/chat/completions",{
+        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+        body:JSON.stringify({model:"gpt-4o-mini",messages:[{role:"user",content:prompt}],temperature:0})
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(j.error) throw new Error(j.error.message||"OpenAI");
+        return j.choices[0].message.content;
+      });
+    }
+    if(p==="groq"){
+      return fetch("https://api.groq.com/openai/v1/chat/completions",{
+        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+        body:JSON.stringify({model:"llama-3.3-70b-versatile",messages:[{role:"user",content:prompt}],temperature:0})
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(j.error) throw new Error(j.error.message||"Groq");
+        return j.choices[0].message.content;
+      });
+    }
+    return Promise.resolve(null);
+  }
+
+  // ---------- rendu ----------
+  var DATA=[]; // recos chargées
+  function rendre(){
+    var box=$("results"); box.innerHTML="";
+    if(!DATA.length){ box.appendChild(el("div","empty","Aucune recommandation trouvée pour cette spécialité sur la période choisie.<br><small>Rien n'est inventé : élargissez la période ou revenez demain.</small>")); $("bar").classList.add("hide"); return; }
+    var SRC = {
+      pubmed:   {lib:"PubMed",     couleur:"src",   lienTxt:"Voir sur PubMed →"},
+      europepmc:{lib:"Europe PMC", couleur:"epmc",  lienTxt:"Voir sur Europe PMC →"},
+      medrxiv:  {lib:"Préprint",   couleur:"prep",  lienTxt:"Voir sur medRxiv →"}
+    };
+    DATA.forEach(function(r,i){
+      var c=el("div","reco"); c.id="reco"+i;
+      var s = SRC[r.source] || SRC.pubmed;
+      var fr = r.trad ? '<span class="tag fr">traduit</span>' : '';
+      var lien = r.lien || (r.pmid ? ('https://pubmed.ncbi.nlm.nih.gov/'+r.pmid+'/') : '#');
+      var corps = r.trad || r.abs || "<em>Résumé non disponible pour cet article — consultez la source.</em>";
+      var alerte = r.source==="medrxiv" ? '<div class="warn" style="margin:8px 0 6px">⚠️ Préprint : non encore relu par les pairs. À interpréter avec prudence.</div>' : '';
+      c.innerHTML =
+        '<span class="num">Reco '+(i+1)+'</span><span class="tag '+s.couleur+'">'+s.lib+'</span>'+fr+
+        '<div class="t">'+esc(r.titre)+'</div>'+
+        '<div class="meta">'+esc(r.revue)+(r.date?(' · '+esc(r.date)):'')+(r.type?(' · '+esc(r.type)):'')+'</div>'+
+        alerte+
+        '<div class="abs">'+esc(corps)+'</div>'+
+        (r.trad && r.abs ? '<details><summary>Résumé original (anglais)</summary><div class="abs" style="margin-top:6px;color:#475569">'+esc(r.abs)+'</div></details>' : '')+
+        '<a class="lnk" href="'+esc(lien)+'" target="_blank" rel="noopener">'+s.lienTxt+'</a>';
+      box.appendChild(c);
+    });
+    $("bar").classList.remove("hide");
+  }
+
+  // ---------- chargement (PubMed + Europe PMC + medRxiv en parallèle) ----------
+  var EN_COURS=false;
+  var sourcesEnErreur=[];
+  // PubMed : esearch → esummary ; renvoie une liste normalisée (source:"pubmed")
+  function chargerPubMed(specObj, reldate){
+    return rechercher(specObj.q, reldate).then(function(ids){
+      if(!ids.length) return [];
+      return resumes(ids).then(function(list){ return list.map(function(r){ r.source="pubmed"; r.lien="https://pubmed.ncbi.nlm.nih.gov/"+r.pmid+"/"; return r; }); });
+    });
+  }
+  function charger(){
+    if(EN_COURS) return; EN_COURS=true;
+    LS.set("spec",sel.value); LS.set("periode",$("periode").value);
+    var specObj = SPECS.filter(function(s){return s.id===sel.value;})[0];
+    var reldate = $("periode").value;
+    var box=$("results"); $("bar").classList.add("hide"); DATA=[]; sourcesEnErreur=[];
+    box.innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px">Recherche sur PubMed, Europe PMC et medRxiv…</div></div></div>';
+    $("go").disabled=true;
+
+    // chaque source tolère l'échec : on renvoie [] et on note l'erreur, sans bloquer les autres
+    var pSafe = function(promesse, nom){ return promesse.catch(function(e){ sourcesEnErreur.push(nom); return []; }); };
+
+    return Promise.all([
+      pSafe(chargerPubMed(specObj, reldate), "PubMed"),
+      pSafe(rechercherEuropePMC(specObj.kw, reldate), "Europe PMC"),
+      pSafe(rechercherMedrxiv(specObj.rx, reldate), "medRxiv")
+    ]).then(function(res){
+      // fusion + déduplication par PMID puis par DOI
+      var vus={}, fusion=[];
+      res.forEach(function(liste){ liste.forEach(function(r){
+        var cle = (r.pmid?("pmid:"+r.pmid):"") || (r.doi?("doi:"+String(r.doi).toLowerCase()):"") || (r.titre||"").toLowerCase().slice(0,40);
+        if(vus[cle]) return; vus[cle]=1; fusion.push(r);
+      }); });
+      // tri : guidelines officielles (pubmed, europepmc) d'abord, préprints ensuite
+      fusion.sort(function(a,b){ var pa=a.source==="medrxiv"?1:0, pb=b.source==="medrxiv"?1:0; return pa-pb; });
+      DATA = fusion.slice(0, 12);
+      if(!DATA.length){ rendre(); if(sourcesEnErreur.length){ avertirSources(); } throw "stop"; }
+
+      // compléter les abstracts PubMed manquants (efetch), en série (limite NCBI)
+      var aChercher = DATA.filter(function(r){ return r.source==="pubmed" && !r.abs && r.pmid; });
+      if(!aChercher.length) return;
+      box.innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px">Récupération des résumés ('+aChercher.length+')…</div></div></div>';
+      var chain=Promise.resolve();
+      aChercher.forEach(function(r){ chain=chain.then(function(){ return abstractDe(r.pmid); }).then(function(a){ r.abs=a; return sleep(380); }); });
+      return chain;
+    })
+    .then(function(){
+      // Traduction en français via la clé Gemini ; repli silencieux sur la traduction publique si la clé échoue.
+      var key = $("apikey").value.trim();
+      var aTraduire = DATA.filter(function(r){ return r.abs; });
+      if(!aTraduire.length){ DATA.forEach(function(r){ r.lang="fr"; }); rendre(); avertirSources(); return; }
+      if(!key){
+        DATA.forEach(function(r){ r.lang="en"; });
+        rendre(); avertirSources();
+        var w0=el("div","warn","🔑 Ajoutez votre clé Gemini gratuite (champ « Clé API Gemini » ci-dessus, aide dépliable à côté) pour que les résumés soient traduits en français et lus avec une voix naturelle. Sans clé, ils restent en anglais.");
+        w0.style.marginTop="0"; $("results").insertBefore(w0,$("results").firstChild);
+        return;
+      }
+      box.innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px">Traduction en français…</div></div></div>';
+      var chain=Promise.resolve();
+      aTraduire.forEach(function(r){
+        chain=chain.then(function(){
+          // 1) clé Gemini
+          return traduire(r.abs).then(function(t){
+            if(t){ r.trad=t.trim(); r.lang="fr"; return; }
+            throw new Error("vide");
+          }).catch(function(e){
+            r.tradErr=e.message;
+            // 2) repli silencieux sur la traduction publique
+            return traduireGratuit(r.abs).then(function(t){ if(t){ r.trad=t; r.lang="fr"; r.tradErr=null; } else { r.lang="en"; } }).catch(function(){ r.lang="en"; });
+          });
+        });
+      });
+      return chain.then(function(){
+        rendre(); avertirSources();
+        var resteEn = DATA.filter(function(r){ return r.abs && r.lang==="en"; }).length;
+        if(resteEn){
+          var w=el("div","warn","⚠️ Traduction indisponible pour certains résumés (service occupé ou clé en erreur). Vérifiez votre clé Gemini ; ces résumés restent en anglais pour l'instant.");
+          w.style.marginTop="0"; $("results").insertBefore(w,$("results").firstChild);
+        }
+      });
+    })
+    .catch(function(e){ if(e!=="stop"){ $("results").innerHTML='<div class="card"><div class="warn">⚠️ Erreur de connexion. Vérifiez votre connexion internet et réessayez.</div></div>'; } })
+    .then(function(){ $("go").disabled=false; EN_COURS=false; });
+  }
+  // avertissement discret quand une source n'a pas répondu (ex. Europe PMC CORS) — jamais bloquant
+  function avertirSources(){
+    if(!sourcesEnErreur.length) return;
+    var w=el("div","warn","ℹ️ Source(s) non disponible(s) aujourd'hui : "+esc(sourcesEnErreur.join(", "))+". Les autres sources sont affichées normalement.");
+    w.style.marginTop="0"; $("results").insertBefore(w,$("results").firstChild);
+  }
+  $("go").addEventListener("click",charger);
+
+  // ---------- lecture audio ----------
+  // Renvoie une liste de segments { txt, lang, recoIdx } — lang "fr" ou "en" selon le texte réellement lu.
+  function texteBulletin(){
+    var specNom = SPECS.filter(function(s){return s.id===sel.value;})[0].nom;
+    var d=new Date();
+    var jours=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+    var mois=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+    var intro="Bonjour Docteur. Voici votre bulletin des recommandations médicales du "+jours[d.getDay()]+" "+d.getDate()+" "+mois[d.getMonth()]+" "+d.getFullYear()+", spécialité "+specNom+". ";
+    intro += DATA.length+" publication"+(DATA.length>1?"s":"")+" à retenir.";
+    var segs=[{txt:intro, lang:"fr", recoIdx:-1}];
+    DATA.forEach(function(r,i){
+      var t = r.trad || r.abs || "";
+      t = t.replace(/\[[^\]]+\]/g," ").replace(/\s+/g," ").trim();
+      if(t.length>700) t=t.slice(0,700)+"…";
+      var estFr = (r.lang==="fr") || !!r.trad;
+      // "Recommandation N" + titre : toujours annoncés en français
+      segs.push({txt:"Recommandation "+(i+1)+".", lang:"fr", recoIdx:i});
+      if(r.titre) segs.push({txt:r.titre+".", lang: estFr?"fr":"en", recoIdx:i});
+      if(t) segs.push({txt:t, lang: estFr?"fr":"en", recoIdx:i});
+      else segs.push({txt:"Résumé non disponible, voir la source.", lang:"fr", recoIdx:i});
+    });
+    segs.push({txt:"C'était votre bulletin du jour. Chaque recommandation garde son lien vers la source originale. Bonne journée, Docteur.", lang:"fr", recoIdx:-1});
+    return segs;
+  }
+
+  // Choisit une voix installée pour la langue voulue ("fr" ou "en").
+  function voixPourLangue(l){
+    if(l==="fr") return voices.filter(function(v){return /^fr/i.test(v.lang);})[0] || null;
+    // anglais : préférer une voix anglaise pour éviter le charabia
+    return voices.filter(function(v){return /^en/i.test(v.lang);})[0] || null;
+  }
+
+  function lireNav(){
+    if(!synth){ basculeInfo("La synthèse vocale n'est pas disponible ici. Ouvrez la page dans un navigateur."); return; }
+    synth.cancel();
+    document.querySelectorAll(".reco").forEach(function(r){r.classList.remove("speaking");});
+    var segs=texteBulletin();
+    function parle(i){
+      if(i>=segs.length) return;
+      var s=segs[i];
+      var u=new SpeechSynthesisUtterance(s.txt);
+      var v=voixPourLangue(s.lang);
+      if(v){ u.voice=v; u.lang=v.lang; } else { u.lang = s.lang==="fr" ? "fr-FR" : "en-US"; }
+      u.rate=0.95;
+      u.onstart=function(){ var c=$("reco"+s.recoIdx); if(c){ document.querySelectorAll(".reco.speaking").forEach(function(x){x.classList.remove("speaking");}); c.classList.add("speaking"); c.scrollIntoView({behavior:"smooth",block:"center"}); } };
+      u.onend=function(){ parle(i+1); };
+      u.onerror=function(){ parle(i+1); };
+      synth.speak(u);
+    }
+    parle(0);
+  }
+
+  // Voix naturelle Gemini (TTS). Sans clé ou en cas d'échec : repli sur la voix de l'appareil.
+  function lireIA(){
+    var key=$("apikey").value.trim();
+    if(!key){ lireNav(); return; }
+    var txt = texteBulletin().map(function(s){return s.txt;}).join(" ");
+    if(txt.length>4500) txt=txt.slice(0,4500);
+    $("play").disabled=true; $("play").textContent="⏳ Génération de la voix…";
+    fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key="+encodeURIComponent(key),{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{parts:[{text:txt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Charon"}}}}})
+    }).then(function(r){return r.json();}).then(function(j){
+      if(j.error) throw new Error(j.error.message);
+      var b64=(((j.candidates||[])[0]||{}).content||{}).parts[0].inlineData.data;
+      return pcmToWavBlob(b64); // Gemini renvoie du PCM 24kHz
+    })
+      .then(function(blob){ var a=new Audio(URL.createObjectURL(blob)); a.play(); })
+      .catch(function(e){ basculeInfo("Voix naturelle indisponible ("+e.message+"). Lecture avec la voix de l'appareil."); lireNav(); })
+      .then(function(){ $("play").disabled=false; $("play").textContent="▶ Écouter le bulletin"; });
+  }
+
+  function pcmToWavBlob(b64){
+    var bin=atob(b64), n=bin.length, buf=new Uint8Array(n);
+    for(var i=0;i<n;i++) buf[i]=bin.charCodeAt(i);
+    var sr=24000, numCh=1, bps=2, dataLen=buf.length;
+    var hdr=new ArrayBuffer(44), dv=new DataView(hdr);
+    function ws(o,s){for(var i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));}
+    ws(0,"RIFF");dv.setUint32(4,36+dataLen,true);ws(8,"WAVE");ws(12,"fmt ");
+    dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,numCh,true);
+    dv.setUint32(24,sr,true);dv.setUint32(28,sr*numCh*bps,true);dv.setUint16(32,numCh*bps,true);dv.setUint16(34,bps*8,true);
+    ws(36,"data");dv.setUint32(40,dataLen,true);
+    return new Blob([hdr,buf],{type:"audio/wav"});
+  }
+
+  function basculeInfo(msg){ var w=el("div","warn",esc(msg)); var box=$("results"); box.insertBefore(w,box.firstChild); setTimeout(function(){ if(w.parentNode)w.parentNode.removeChild(w); },6000); }
+
+  $("play").addEventListener("click",function(){
+    if(!DATA.length) return;
+    if(mode==="ia") lireIA(); else lireNav();
+  });
+  $("stopBtn").addEventListener("click",function(){
+    if(synth) synth.cancel();
+    document.querySelectorAll(".reco").forEach(function(r){r.classList.remove("speaking");});
+  });
+
+  // ---------- mode mains libres (depuis le téléphone, en voiture) : ?auto=1 ----------
+  if(PARAMS.auto==="1"){
+    document.body.classList.add("mainslibres");
+    var key0=$("apikey").value.trim();
+    if(!key0){
+      // première ouverture sur ce téléphone : on demande la clé une fois, à l'arrêt
+      var w=el("div","warn","🔑 Première utilisation sur ce téléphone : collez votre clé Gemini gratuite ci-dessus (une seule fois), puis rechargez. À faire à l'arrêt, avant de conduire.");
+      $("results").appendChild(w);
+    } else {
+      // clé présente → on charge la spécialité et on lit automatiquement, mains libres
+      $("results").innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px">Préparation de votre bulletin…</div></div></div>';
+      charger().then(function(){
+        if(DATA.length){ if(mode==="ia") lireIA(); else lireNav(); }
+      });
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
