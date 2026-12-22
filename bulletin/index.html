@@ -222,10 +222,10 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
   // ---------- mode unique : clé API Gemini (traduction FR + voix naturelle) ----------
   var mode = "ia";
   $("apikey").value = LS.get("key_gemini","");
-  $("iaInfo").textContent = $("apikey").value ? "Clé enregistrée : les résumés seront traduits en français et lus avec une voix naturelle." : "Sans clé, les résumés restent en anglais. Dépliez l'aide ci-dessus pour en créer une gratuitement.";
+  $("iaInfo").textContent = $("apikey").value ? "Clé enregistrée : les résumés seront traduits en français et lus avec une voix naturelle." : "Sans clé : traduction de secours et voix de l'appareil. Dépliez l'aide ci-dessus pour en créer une gratuitement.";
   $("apikey").addEventListener("change",function(){
     var k=$("apikey").value.trim(); LS.set("key_gemini",k);
-    $("iaInfo").textContent = k ? "Clé enregistrée : les résumés seront traduits en français et lus avec une voix naturelle." : "Sans clé, les résumés restent en anglais. Dépliez l'aide ci-dessus pour en créer une gratuitement.";
+    $("iaInfo").textContent = k ? "Clé enregistrée : les résumés seront traduits en français et lus avec une voix naturelle." : "Sans clé : traduction de secours et voix de l'appareil. Dépliez l'aide ci-dessus pour en créer une gratuitement.";
   });
 
   // ---------- PubMed ----------
@@ -343,47 +343,57 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
 
   // ---------- modèles Gemini : le premier qui répond est gardé (Google retire régulièrement les anciens) ----------
   // Pas de modèle « lite » pour la traduction : testé le 22/12/2026, il a déformé un terme médical (« apnée obstructive du bien »).
-  var MODELES = { texte:["gemini-3.5-flash","gemini-3.6-flash","gemini-flash-latest"], voix:["gemini-3.8-flash-tts","gemini-2.5-flash-preview-tts"] };
-  function appelGemini(genre, corps, i){
-    i = i||0; var m = MODELES[genre][i], key=$("apikey").value.trim();
-    return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{
-      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(corps)
-    }).then(function(r){ return r.json(); }).then(function(j){
-      if(j.error) throw new Error(j.error.message||"Gemini");
-      if(i>0) MODELES[genre].unshift(MODELES[genre].splice(i,1)[0]);
-      return (((j.candidates||[])[0]||{}).content||{}).parts||[];
-    }).catch(function(e){ if(i+1<MODELES[genre].length) return appelGemini(genre, corps, i+1); throw e; });
+  var MODELES = { texte:["gemini-3.5-flash","gemini-3.6-flash","gemini-3.7-flash","gemini-flash-latest"], voix:["gemini-3.8-flash-tts","gemini-2.5-flash-preview-tts"] };
+  var DELAI = { texte:25000, voix:120000 };
+  function appelGemini(genre, corps){
+    var essais=MODELES[genre].slice(), key=$("apikey").value.trim();
+    function suivant(err){
+      if(!essais.length) return Promise.reject(err||new Error("Gemini"));
+      var m=essais.shift(), ctl=new AbortController(), min=setTimeout(function(){ ctl.abort(); }, DELAI[genre]);
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{
+        method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(corps),signal:ctl.signal
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(j.error) throw new Error(j.error.message||"Gemini");
+        var parts=(((j.candidates||[])[0]||{}).content||{}).parts||[]; if(!parts.length) throw new Error("réponse vide");
+        clearTimeout(min); MODELES[genre]=[m].concat(MODELES[genre].filter(function(x){return x!==m;})); return parts;
+      }).catch(function(e){ clearTimeout(min); MODELES[genre]=MODELES[genre].filter(function(x){return x!==m;}).concat([m]); return suivant(e); });
+    }
+    return suivant();
   }
 
-  // ---------- traduction (via clé API) ----------
-  function traduire(texte){
-    var p=$("prov").value, key=$("apikey").value.trim();
-    if(!key) return Promise.resolve(null);
-    var prompt = "Traduis fidèlement en français cet abstract médical, SANS rien ajouter, retirer ou reformuler cliniquement. Garde les chiffres, doses et termes exacts. Réponds uniquement par la traduction :\n\n"+texte;
-    if(p==="gemini"){
-      return appelGemini("texte",{contents:[{parts:[{text:prompt}]}],generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}).then(function(parts){
-        return parts.filter(function(x){return x.text && !x.thought;}).map(function(x){return x.text;}).join("");
+  // ---------- traduction française des titres ET des résumés ----------
+  // Gemini (clé du médecin) par groupes de 4 ; la traduction de secours tourne en parallèle et sert si Gemini tarde ou échoue.
+  // Les traductions Gemini sont gardées sur l'appareil : le quota gratuit n'est pas redépensé à chaque ouverture.
+  function cleReco(r){ return r.pmid ? "p"+r.pmid : "d"+(r.doi||r.id||r.titre); }
+  function lireCache(){ try{ return JSON.parse(LS.get("trad","{}"))||{}; }catch(e){ return {}; } }
+  function ecrireCache(c){ var k=Object.keys(c).sort(function(a,b){return c[b].j-c[a].j;}).slice(0,60), o={}; k.forEach(function(x){o[x]=c[x];}); LS.set("trad",JSON.stringify(o)); }
+  function titrePropre(t){ return String(t||"").replace(/^\s*\[|\]\s*\.?\s*$/g,"").trim(); }
+  function groupeGemini(g){
+    var entree=g.map(function(r,i){ return {n:i,titre:titrePropre(r.titre),resume:r.abs||""}; });
+    var prompt="Tu es traducteur médical. Traduis fidèlement en français chaque titre et chaque résumé, SANS rien ajouter, retirer, commenter ou reformuler cliniquement. Garde les chiffres, doses, sigles d'organisations et niveaux de recommandation exacts ; emploie les termes médicaux français usuels. Si le résumé est vide, laisse-le vide. Réponds uniquement par un tableau JSON [{\"n\":0,\"titre\":\"…\",\"resume\":\"…\"}] :\n\n"+JSON.stringify(entree);
+    return appelGemini("texte",{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",thinkingConfig:{thinkingLevel:"low"}}}).then(function(parts){
+      var t=parts.filter(function(x){return x.text && !x.thought;}).map(function(x){return x.text;}).join("");
+      JSON.parse(t).forEach(function(x){ var r=g[x.n]; if(!r) return; if(x.titre) r.t1=String(x.titre).trim(); if(r.abs && x.resume) r.a1=String(x.resume).trim(); });
+    }).catch(function(){});
+  }
+  function secours(liste){
+    var file=[]; liste.forEach(function(r){ file.push([r,"t2",titrePropre(r.titre)]); if(r.abs) file.push([r,"a2",r.abs]); });
+    function un(){ var x=file.shift(); if(!x) return Promise.resolve(); return traduireGratuit(x[2]).then(function(t){ if(t) x[0][x[1]]=t; },function(){}).then(un); }
+    return Promise.all([un(),un(),un(),un()]);
+  }
+  function traduireTout(){
+    var cache=lireCache(), jour=Math.floor(Date.now()/864e5);
+    DATA.forEach(function(r){ var c=cache[cleReco(r)]; if(c && (c.a||!r.abs)){ r.t1=c.t; r.a1=c.a; } });
+    var reste=DATA.filter(function(r){ return !r.t1 || (r.abs && !r.a1); }), groupes=[];
+    for(var i=0;i<reste.length;i+=4) groupes.push(reste.slice(i,i+4));
+    var gem = $("apikey").value.trim() ? Promise.race([Promise.all(groupes.map(groupeGemini)), sleep(55000)]) : Promise.resolve();
+    return Promise.all([gem, secours(reste)]).then(function(){
+      DATA.forEach(function(r){
+        if(r.t1 && (r.a1||!r.abs)) cache[cleReco(r)]={t:r.t1,a:r.a1||"",j:jour};
+        r.titreFr=r.t1||r.t2||""; r.trad=r.abs?(r.a1||r.a2||""):""; r.deSecours=!(r.t1 && (r.a1||!r.abs)) && !!(r.titreFr||r.trad);
       });
-    }
-    if(p==="openai"){
-      return fetch("https://api.openai.com/v1/chat/completions",{
-        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-        body:JSON.stringify({model:"gpt-4o-mini",messages:[{role:"user",content:prompt}],temperature:0})
-      }).then(function(r){ return r.json(); }).then(function(j){
-        if(j.error) throw new Error(j.error.message||"OpenAI");
-        return j.choices[0].message.content;
-      });
-    }
-    if(p==="groq"){
-      return fetch("https://api.groq.com/openai/v1/chat/completions",{
-        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-        body:JSON.stringify({model:"llama-3.3-70b-versatile",messages:[{role:"user",content:prompt}],temperature:0})
-      }).then(function(r){ return r.json(); }).then(function(j){
-        if(j.error) throw new Error(j.error.message||"Groq");
-        return j.choices[0].message.content;
-      });
-    }
-    return Promise.resolve(null);
+      ecrireCache(cache);
+    });
   }
 
   // ---------- rendu ----------
@@ -399,17 +409,17 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
     DATA.forEach(function(r,i){
       var c=el("div","reco"); c.id="reco"+i;
       var s = SRC[r.source] || SRC.pubmed;
-      var fr = r.trad ? '<span class="tag fr">traduit</span>' : '';
+      var fr = (r.trad||r.titreFr) ? '<span class="tag fr">'+(r.deSecours?'traduction de secours':'traduit')+'</span>' : '';
       var lien = r.lien || (r.pmid ? ('https://pubmed.ncbi.nlm.nih.gov/'+r.pmid+'/') : '#');
-      var corps = r.trad || r.abs || "<em>Résumé non disponible pour cet article — consultez la source.</em>";
+      var corps = r.trad || r.abs || "Résumé non disponible pour cet article : consultez la source.";
       var alerte = r.source==="medrxiv" ? '<div class="warn" style="margin:8px 0 6px">⚠️ Préprint : non encore relu par les pairs. À interpréter avec prudence.</div>' : '';
       c.innerHTML =
         '<span class="num">Reco '+(i+1)+'</span><span class="tag '+s.couleur+'">'+s.lib+'</span>'+fr+
-        '<div class="t">'+esc(r.titre)+'</div>'+
+        '<div class="t">'+esc(r.titreFr||r.titre)+'</div>'+
         '<div class="meta">'+esc(r.revue)+(r.date?(' · '+esc(r.date)):'')+(r.type?(' · '+esc(r.type)):'')+'</div>'+
         alerte+
         '<div class="abs">'+esc(corps)+'</div>'+
-        (r.trad && r.abs ? '<details><summary>Résumé original (anglais)</summary><div class="abs" style="margin-top:6px;color:#475569">'+esc(r.abs)+'</div></details>' : '')+
+        (r.titreFr ? '<details><summary>Texte original (anglais)</summary><div class="abs" style="margin-top:6px;color:#475569"><b>'+esc(r.titre)+'</b>'+(r.abs?'\n\n'+esc(r.abs):'')+'</div></details>' : '')+
         '<a class="lnk" href="'+esc(lien)+'" target="_blank" rel="noopener">'+s.lienTxt+'</a>';
       box.appendChild(c);
     });
@@ -463,40 +473,16 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
       return chain;
     })
     .then(function(){
-      // Traduction en français via la clé Gemini ; repli silencieux sur la traduction publique si la clé échoue.
+      // les publications avec résumé d'abord (préprints toujours en dernier)
+      DATA.sort(function(a,b){ var pa=(a.source==="medrxiv"?2:0)+(a.abs?0:1), pb=(b.source==="medrxiv"?2:0)+(b.abs?0:1); return pa-pb; });
       var key = $("apikey").value.trim();
-      var aTraduire = DATA.filter(function(r){ return r.abs; });
-      if(!aTraduire.length){ DATA.forEach(function(r){ r.lang="fr"; }); rendre(); avertirSources(); return; }
-      if(!key){
-        DATA.forEach(function(r){ r.lang="en"; });
+      box.innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px">Traduction en français…<br><small>Une minute au maximum.</small></div></div></div>';
+      return traduireTout().then(function(){
         rendre(); avertirSources();
-        var w0=el("div","warn","🔑 Ajoutez votre clé Gemini gratuite (champ « Clé API Gemini » ci-dessus, aide dépliable à côté) pour que les résumés soient traduits en français et lus avec une voix naturelle. Sans clé, ils restent en anglais.");
-        w0.style.marginTop="0"; $("results").insertBefore(w0,$("results").firstChild);
-        return;
-      }
-      box.innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px" id="avance">Traduction en français…</div></div></div>';
-      var chain=Promise.resolve();
-      aTraduire.forEach(function(r,n){
-        chain=chain.then(function(){
-          var av=$("avance"); if(av) av.textContent="Traduction en français… "+(n+1)+" sur "+aTraduire.length;
-          // 1) clé Gemini
-          return traduire(r.abs).then(function(t){
-            if(t){ r.trad=t.trim(); r.lang="fr"; return; }
-            throw new Error("vide");
-          }).catch(function(e){
-            r.tradErr=e.message;
-            // 2) repli silencieux sur la traduction publique
-            return traduireGratuit(r.abs).then(function(t){ if(t){ r.trad=t; r.lang="fr"; r.tradErr=null; } else { r.lang="en"; } }).catch(function(){ r.lang="en"; });
-          });
-        });
-      });
-      return chain.then(function(){
-        rendre(); avertirSources();
-        var resteEn = DATA.filter(function(r){ return r.abs && r.lang==="en"; }).length;
-        if(resteEn){
-          var w=el("div","warn","⚠️ Traduction indisponible pour certains résumés (service occupé ou clé en erreur). Vérifiez votre clé Gemini ; ces résumés restent en anglais pour l'instant.");
-          w.style.marginTop="0"; $("results").insertBefore(w,$("results").firstChild);
-        }
+        var dire=function(t){ var w=el("div","warn",t); w.style.marginTop="0"; $("results").insertBefore(w,$("results").firstChild); };
+        if(DATA.some(function(r){ return !r.titreFr || (r.abs && !r.trad); })) dire("⚠️ Traduction impossible pour certaines publications (service occupé). Elles restent en anglais à l'écran et ne sont pas lues. Réessayez dans quelques minutes.");
+        else if(!key) dire("🔑 Sans clé Gemini, la traduction de secours est moins précise et la lecture utilise la voix de l'appareil. Ajoutez votre clé gratuite ci-dessus (aide à côté).");
+        else if(DATA.some(function(r){ return r.deSecours; })) dire("ℹ️ Gemini est occupé : certaines publications utilisent une traduction de secours, moins précise. Vérifiez sur le texte original.");
       });
     })
     .catch(function(e){ if(e!=="stop"){ $("results").innerHTML='<div class="card"><div class="warn">⚠️ Erreur de connexion. Vérifiez votre connexion internet et réessayez.</div></div>'; } })
@@ -519,19 +505,18 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
     var mois=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
     var intro="Bonjour Docteur. Voici votre bulletin des recommandations médicales du "+jours[d.getDay()]+" "+d.getDate()+" "+mois[d.getMonth()]+" "+d.getFullYear()+", spécialité "+specNom+". ";
     intro += DATA.length+" publication"+(DATA.length>1?"s":"")+" à retenir.";
-    var segs=[{txt:intro, lang:"fr", recoIdx:-1}];
-    DATA.forEach(function(r,i){
-      var t = r.trad || r.abs || "";
-      t = t.replace(/\[[^\]]+\]/g," ").replace(/\s+/g," ").trim();
-      if(t.length>700) t=t.slice(0,700)+"…";
-      var estFr = (r.lang==="fr") || !!r.trad;
-      // "Recommandation N" + titre : toujours annoncés en français
-      segs.push({txt:"Recommandation "+(i+1)+".", lang:"fr", recoIdx:i});
-      if(r.titre) segs.push({txt:r.titre+".", lang: estFr?"fr":"en", recoIdx:i});
-      if(t) segs.push({txt:t, lang: estFr?"fr":"en", recoIdx:i});
-      else segs.push({txt:"Résumé non disponible, voir la source.", lang:"fr", recoIdx:i});
-    });
-    segs.push({txt:"C'était votre bulletin du jour. Chaque recommandation garde son lien vers la source originale. Bonne journée, Docteur.", lang:"fr", recoIdx:-1});
+    var FIN="C'était votre bulletin du jour. Chaque recommandation garde son lien vers la source originale. Bonne journée, Docteur.";
+    var segs=[{txt:intro, lang:"fr", recoIdx:-1}], total=intro.length+FIN.length+90, lues=0;
+    for(var i=0;i<DATA.length;i++){
+      var r=DATA[i]; if(!r.titreFr || (r.abs && !r.trad)) continue; // jamais d'anglais lu à voix haute
+      var t=(r.trad||"").replace(/\[[^\]]+\]/g," ").replace(/\s+/g," ").trim();
+      if(t.length>700){ var c=t.slice(0,700), p=c.lastIndexOf(". "); t = p>250 ? c.slice(0,p+1) : c+"…"; }
+      var bloc="Recommandation "+(i+1)+". "+r.titreFr.replace(/[.\s]+$/,"")+". "+(r.source==="medrxiv"?"Attention, préprint non relu par les pairs. ":"")+(t||"Résumé non disponible, voir la source.");
+      if(total+bloc.length>4400) break;
+      total+=bloc.length; lues++; segs.push({txt:bloc, lang:"fr", recoIdx:i});
+    }
+    if(lues<DATA.length) segs.push({txt:"Les autres publications sont à lire sur la page.", lang:"fr", recoIdx:-1});
+    segs.push({txt:FIN, lang:"fr", recoIdx:-1});
     return segs;
   }
 
@@ -567,7 +552,7 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
     var key=$("apikey").value.trim();
     if(!key){ lireNav(); return; }
     var txt = texteBulletin().map(function(s){return s.txt;}).join(" ");
-    if(txt.length>4500) txt=txt.slice(0,4500);
+    if(txt.length>4900) txt=txt.slice(0,4900);
     if(PRET && PRET.txt===txt){ jouer(); return; }
     $("play").disabled=true; $("play").textContent="⏳ Génération de la voix…";
     appelGemini("voix",{contents:[{parts:[{text:txt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Charon"}}}}})
