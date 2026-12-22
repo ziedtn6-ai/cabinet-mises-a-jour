@@ -26,7 +26,7 @@ label{display:block;font-size:13px;font-weight:600;color:#334155;margin:0 0 6px}
 select,input[type=text],input[type=password]{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff}
 .rowflex{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 .rowflex>div{flex:1;min-width:180px}
-button{border:0;border-radius:11px;padding:12px 18px;font:600 15px inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{border:0;border-radius:11px;padding:12px 18px;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .primary{background:var(--teal);color:#fff}
 .primary:active{background:var(--teal2)}
 .primary:disabled{opacity:.5;cursor:default}
@@ -39,7 +39,7 @@ small,.foot{font-size:12.5px;color:var(--muted)}
 .state{text-align:center;padding:26px 12px;color:var(--muted)}
 .spin{display:inline-block;width:22px;height:22px;border:3px solid #cbd5e1;border-top-color:var(--teal);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
-.reco{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.reco{overflow-wrap:anywhere;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .reco.speaking{outline:2px solid var(--teal);outline-offset:2px}
 .reco .num{display:inline-block;background:var(--tealbg);color:var(--teal2);font-weight:700;font-size:12px;border-radius:7px;padding:2px 8px;margin-bottom:7px}
 .reco .t{font-weight:700;font-size:15px;margin-bottom:4px}
@@ -51,7 +51,7 @@ details{margin-top:8px}
 summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--teal2)}
 .warn{background:var(--amberbg);border:1px solid var(--amberln);color:var(--amber);font-size:13px;border-radius:11px;padding:11px 13px;margin:10px 0}
 .empty{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;text-align:center;padding:24px;color:var(--muted);font-size:14px}
-.bar{position:sticky;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 15px;margin:0 -15px -70px;display:flex;gap:9px;align-items:center}
+.bar{position:sticky;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 15px;margin:0;display:flex;gap:9px;align-items:center}
 .bar .primary{flex:1}
 .key-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .key-links a{font-size:12.5px;background:#eff6ff;color:var(--blue);padding:6px 11px;border-radius:9px;text-decoration:none;font-weight:600}
@@ -70,7 +70,7 @@ summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--teal2)}
 .tag.fr{background:#dbeafe;color:#1e40af}
 .disc{font-size:12px;color:var(--muted);margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 /* mode mains libres (téléphone en voiture) : gros bouton, barre collée en bas */
-body.mainslibres .bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);z-index:50}
+body.mainslibres .bar{position:sticky;bottom:0;background:var(--bg);padding:12px 15px;border-top:1px solid var(--line);z-index:50}
 body.mainslibres #play{font-size:19px;padding:18px;border-radius:14px}
 body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
 </style>
@@ -341,18 +341,28 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
     return chaine.then(function(){ var out=faits.join(''); return out && out.trim() ? out.trim() : null; });
   }
 
+  // ---------- modèles Gemini : le premier qui répond est gardé (Google retire régulièrement les anciens) ----------
+  // Pas de modèle « lite » pour la traduction : testé le 22/12/2026, il a déformé un terme médical (« apnée obstructive du bien »).
+  var MODELES = { texte:["gemini-3.5-flash","gemini-3.6-flash","gemini-flash-latest"], voix:["gemini-3.8-flash-tts","gemini-2.5-flash-preview-tts"] };
+  function appelGemini(genre, corps, i){
+    i = i||0; var m = MODELES[genre][i], key=$("apikey").value.trim();
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{
+      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(corps)
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if(j.error) throw new Error(j.error.message||"Gemini");
+      if(i>0) MODELES[genre].unshift(MODELES[genre].splice(i,1)[0]);
+      return (((j.candidates||[])[0]||{}).content||{}).parts||[];
+    }).catch(function(e){ if(i+1<MODELES[genre].length) return appelGemini(genre, corps, i+1); throw e; });
+  }
+
   // ---------- traduction (via clé API) ----------
   function traduire(texte){
     var p=$("prov").value, key=$("apikey").value.trim();
     if(!key) return Promise.resolve(null);
     var prompt = "Traduis fidèlement en français cet abstract médical, SANS rien ajouter, retirer ou reformuler cliniquement. Garde les chiffres, doses et termes exacts. Réponds uniquement par la traduction :\n\n"+texte;
     if(p==="gemini"){
-      return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(key),{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
-      }).then(function(r){ return r.json(); }).then(function(j){
-        if(j.error) throw new Error(j.error.message||"Gemini");
-        return (((j.candidates||[])[0]||{}).content||{}).parts.map(function(x){return x.text;}).join("");
+      return appelGemini("texte",{contents:[{parts:[{text:prompt}]}],generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}).then(function(parts){
+        return parts.filter(function(x){return x.text && !x.thought;}).map(function(x){return x.text;}).join("");
       });
     }
     if(p==="openai"){
@@ -464,10 +474,11 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
         w0.style.marginTop="0"; $("results").insertBefore(w0,$("results").firstChild);
         return;
       }
-      box.innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px">Traduction en français…</div></div></div>';
+      box.innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px" id="avance">Traduction en français…</div></div></div>';
       var chain=Promise.resolve();
-      aTraduire.forEach(function(r){
+      aTraduire.forEach(function(r,n){
         chain=chain.then(function(){
+          var av=$("avance"); if(av) av.textContent="Traduction en français… "+(n+1)+" sur "+aTraduire.length;
           // 1) clé Gemini
           return traduire(r.abs).then(function(t){
             if(t){ r.trad=t.trim(); r.lang="fr"; return; }
@@ -557,19 +568,25 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
     if(!key){ lireNav(); return; }
     var txt = texteBulletin().map(function(s){return s.txt;}).join(" ");
     if(txt.length>4500) txt=txt.slice(0,4500);
+    if(PRET && PRET.txt===txt){ jouer(); return; }
     $("play").disabled=true; $("play").textContent="⏳ Génération de la voix…";
-    fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key="+encodeURIComponent(key),{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({contents:[{parts:[{text:txt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Charon"}}}}})
-    }).then(function(r){return r.json();}).then(function(j){
-      if(j.error) throw new Error(j.error.message);
-      var b64=(((j.candidates||[])[0]||{}).content||{}).parts[0].inlineData.data;
-      return pcmToWavBlob(b64); // Gemini renvoie du PCM 24kHz
-    })
-      .then(function(blob){ var a=new Audio(URL.createObjectURL(blob)); a.play(); })
-      .catch(function(e){ basculeInfo("Voix naturelle indisponible ("+e.message+"). Lecture avec la voix de l'appareil."); lireNav(); })
-      .then(function(){ $("play").disabled=false; $("play").textContent="▶ Écouter le bulletin"; });
+    appelGemini("voix",{contents:[{parts:[{text:txt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Charon"}}}}})
+      .then(function(parts){
+        var son=parts.filter(function(x){return x.inlineData;})[0]; if(!son) throw new Error("pas de son");
+        PRET={txt:txt, url:URL.createObjectURL(pcmToWavBlob(son.inlineData.data))}; // Gemini renvoie du PCM 24 kHz
+        LECTEUR.src=PRET.url; $("play").disabled=false; return jouer();
+      })
+      .catch(function(e){ $("play").disabled=false; $("play").textContent="▶ Écouter le bulletin"; basculeInfo("Voix naturelle indisponible ("+e.message+"). Lecture avec la voix de l'appareil."); lireNav(); });
   }
+  // Les téléphones n'autorisent le son qu'après un appui : on garde un seul lecteur, débloqué au premier appui.
+  var LECTEUR=new Audio(), PRET=null, DEBLOQUE=false;
+  var SILENCE="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+  function debloquer(){ if(DEBLOQUE) return; DEBLOQUE=true; if(!PRET){ LECTEUR.src=SILENCE; var p=LECTEUR.play(); if(p&&p.catch) p.catch(function(){}); } }
+  function jouer(){
+    var p=LECTEUR.play();
+    return Promise.resolve(p).then(function(){ $("play").textContent="🔊 Lecture en cours"; }, function(){ $("play").textContent="▶ Touchez pour écouter"; });
+  }
+  LECTEUR.addEventListener("ended",function(){ if(PRET) $("play").textContent="▶ Réécouter le bulletin"; });
 
   function pcmToWavBlob(b64){
     var bin=atob(b64), n=bin.length, buf=new Uint8Array(n);
@@ -588,10 +605,13 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
 
   $("play").addEventListener("click",function(){
     if(!DATA.length) return;
+    debloquer();
+    if(PRET && !LECTEUR.paused && LECTEUR.src===PRET.url) return; // déjà en lecture
     if(mode==="ia") lireIA(); else lireNav();
   });
   $("stopBtn").addEventListener("click",function(){
     if(synth) synth.cancel();
+    LECTEUR.pause(); if(PRET) $("play").textContent="▶ Reprendre le bulletin";
     document.querySelectorAll(".reco").forEach(function(r){r.classList.remove("speaking");});
   });
 
