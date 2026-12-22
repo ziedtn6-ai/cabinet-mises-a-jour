@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Téléchargements de Cabinet</title>
+<style>
+:root{color-scheme:light;--ink:#16205a;--doux:#4b587a;--bleu:#1b6ca8;--or:#c9a04a;--vert:#11865b;--bord:#dfe7f0;--fond:#f4f7fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}
+.tete{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.etat{font-size:14px;color:var(--doux);display:flex;align-items:center;gap:8px}
+.etat i{width:10px;height:10px;border-radius:50%;background:var(--vert);flex:none}.etat.ko i{background:#c0392b}
+button{border:0;background:var(--ink);color:#fff;font:600 14px inherit;font-family:inherit;padding:10px 16px;border-radius:10px;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.carte{background:#fff;border:1px solid var(--bord);border-radius:16px;padding:20px;margin-bottom:16px}
+.grand{font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.haut{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px}
+.haut .carte{margin-bottom:16px}
+.moyen{font-size:38px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.lib{color:var(--doux);font-size:14.5px;margin-top:6px}
+.plus{color:var(--vert);font-weight:700}
+.ligne{display:grid;grid-template-columns:170px 1fr 48px;gap:12px;align-items:center;margin:10px 0;font-size:15px}
+.piste{height:14px;background:var(--fond);border-radius:7px;overflow:hidden}.piste span{display:block;height:100%;background:var(--bleu);border-radius:7px;transition:width .4s}
+.ligne b{text-align:right;font-variant-numeric:tabular-nums}
+.tab{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--bord);font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-size:13px;color:var(--doux);font-weight:600}th:first-child,td:first-child{text-align:left}
+tr.actuelle td{background:#fbf5e8;font-weight:700}
+.note{font-size:14px;color:var(--doux)}.note p{margin:0 0 8px}
+.flash{animation:f 1.6s}@keyframes f{0%{background:#e3f6ec}100%{background:#fff}}
+@media(max-width:720px){.haut{grid-template-columns:1fr 1fr}.haut .carte:first-child{grid-column:1/-1}.ligne{grid-template-columns:118px 1fr 40px}.grand{font-size:56px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="tete">
+    <h1>Téléchargements de Cabinet</h1>
+    <div class="etat" id="etat" role="status"><i></i><span>Chargement…</span></div>
+    <button type="button" id="maj">Actualiser</button>
+  </div>
+  <div class="haut">
+    <div class="carte" id="cTotal"><div class="grand" id="total">–</div><div class="lib">installateurs téléchargés, toutes versions</div></div>
+    <div class="carte"><div class="moyen" id="derniere">–</div><div class="lib" id="libDerniere">dernière version</div></div>
+    <div class="carte"><div class="moyen plus" id="nouveaux">–</div><div class="lib" id="libNouveaux">depuis votre dernière visite</div></div>
+  </div>
+  <section class="carte"><h2>Par ordinateur</h2><div id="systemes"></div></section>
+  <section class="carte"><h2>Par version</h2><div class="tab"><table>
+    <thead><tr><th>Version</th><th>Publiée le</th><th>Windows</th><th>Mac Intel</th><th>Mac M1 et +</th><th>Catalina</th><th>Total</th></tr></thead>
+    <tbody id="versions"></tbody></table></div>
+    <p style="margin:14px 0 0"><button type="button" id="tout">Afficher toutes les versions</button></p></section>
+  <section class="carte note"><h2>Comment lire ces chiffres</h2>
+    <p>Un téléchargement n'est pas forcément un médecin : la même personne peut télécharger deux fois, ou ne jamais installer.</p>
+    <p>Sur Windows, les mises à jour automatiques utilisent le même fichier : elles sont comptées avec les nouvelles installations. Sur Mac, elles sont à part : <b id="majMac">–</b> à ce jour.</p>
+    <p>Dans les heures qui suivent une publication, chaque fichier reçoit toujours au moins 1 téléchargement, même les moins demandés : sans doute un contrôle automatique. Ce 1 est retiré partout, donc le tout premier téléchargement d'un fichier ne se voit pas. Total brut chez GitHub : <b id="brut">–</b>.</p>
+    <p>La page se met à jour toute seule toutes les 90 secondes. GitHub peut avoir quelques minutes de retard.</p>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://api.github.com/repos/ziedtn6-ai/cabinet-mises-a-jour/releases?per_page=100';
+  var SYS = [['win', 'Windows', 'Cabinet-Windows-installation.exe'], ['intel', 'Mac Intel', 'Cabinet-Mac-intel.dmg'],
+             ['arm', 'Mac M1 et plus', 'Cabinet-Mac-AppleSilicon.dmg'], ['cat', 'Mac Catalina', 'Cabinet-Mac-Catalina.dmg']];
+  var ZIP = ['Cabinet-Mac-intel.zip', 'Cabinet-Mac-AppleSilicon.zip'];
+  var CLE = 'cabinet_compteur_v1', $ = function (i) { return document.getElementById(i); };
+  var toutes = false, versions = [], precedent = null, reference = null, refDate = null, attente = null;
+  try { var m = JSON.parse(localStorage.getItem(CLE) || 'null'); if (m && typeof m.total === 'number') { reference = m.total; refDate = m.date; } } catch (e) {}
+
+  function net(n) { return Math.max(0, n - 1); }
+  function nb(n) { return n.toLocaleString('fr-FR'); }
+  function etat(txt, ko) { $('etat').className = 'etat' + (ko ? ' ko' : ''); $('etat').lastElementChild.textContent = txt; }
+  function cellule(tr, txt) { var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td); }
+
+  function lire(liste) {
+    var brut = 0, majMac = 0;
+    versions = liste.filter(function (r) { return /^v\d/.test(r.tag_name) && !r.draft; }).map(function (r) {
+      var f = {}; r.assets.forEach(function (a) { f[a.name] = a.download_count; });
+      var v = { nom: r.tag_name.slice(1), date: new Date(r.published_at), total: 0 };
+      SYS.forEach(function (s) { var c = f[s[2]]; v[s[0]] = c === undefined ? null : net(c); brut += c || 0; v.total += v[s[0]] || 0; });
+      ZIP.forEach(function (z) { if (f[z] !== undefined) majMac += net(f[z]); });
+      return v;
+    }).sort(function (a, b) { return b.date - a.date; });
+    return { total: versions.reduce(function (t, v) { return t + v.total; }, 0), brut: brut, majMac: majMac };
+  }
+
+  function tableau() {
+    var tb = $('versions'); tb.textContent = '';
+    (toutes ? versions : versions.slice(0, 8)).forEach(function (v, i) {
+      var tr = document.createElement('tr'); if (i === 0) tr.className = 'actuelle';
+      cellule(tr, v.nom); cellule(tr, v.date.toLocaleDateString('fr-FR'));
+      SYS.forEach(function (s) { cellule(tr, v[s[0]] === null ? '—' : nb(v[s[0]])); });
+      cellule(tr, nb(v.total)); tb.appendChild(tr);
+    });
+    $('tout').textContent = toutes ? 'Afficher les 8 dernières' : 'Afficher les ' + versions.length + ' versions';
+  }
+
+  function afficher(r) {
+    $('total').textContent = nb(r.total); $('brut').textContent = nb(r.brut); $('majMac').textContent = nb(r.majMac);
+    if (versions[0]) { $('derniere').textContent = nb(versions[0].total); $('libDerniere').textContent = 'pour la version ' + versions[0].nom + ', la plus récente'; }
+    if (reference === null) { reference = r.total; $('libNouveaux').textContent = 'depuis l\'ouverture de cette page'; }
+    else if (refDate) $('libNouveaux').textContent = 'depuis votre visite du ' + new Date(refDate).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    var plus = Math.max(0, r.total - reference);
+    $('nouveaux').textContent = '+' + nb(plus); document.title = (plus ? '(+' + plus + ') ' : '') + 'Téléchargements de Cabinet';
+    if (precedent !== null && r.total > precedent) { var c = $('cTotal'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+    precedent = r.total;
+    var sommes = SYS.map(function (s) { return versions.reduce(function (t, v) { return t + (v[s[0]] || 0); }, 0); }), max = Math.max.apply(null, sommes.concat(1));
+    var z = $('systemes'); z.textContent = '';
+    SYS.forEach(function (s, i) {
+      var l = document.createElement('div'); l.className = 'ligne';
+      var n = document.createElement('span'); n.textContent = s[1];
+      var p = document.createElement('div'); p.className = 'piste'; var b = document.createElement('span'); b.style.width = (100 * sommes[i] / max) + '%'; p.appendChild(b);
+      var t = document.createElement('b'); t.textContent = nb(sommes[i]); l.append(n, p, t); z.appendChild(l);
+    });
+    tableau();
+    try { localStorage.setItem(CLE, JSON.stringify({ total: r.total, date: Date.now() })); } catch (e) {}
+  }
+
+  async function charger() {
+    clearTimeout(attente);
+    try {
+      var rep = await fetch(API, { cache: 'no-cache', headers: { Accept: 'application/vnd.github+json' } });
+      if (rep.status === 403 || rep.status === 429) throw new Error('GitHub limite les demandes, nouvel essai dans 90 secondes');
+      if (!rep.ok) throw new Error('GitHub ne répond pas (' + rep.status + ')');
+      afficher(lire(await rep.json()));
+      etat('En direct, mis à jour à ' + new Date().toLocaleTimeString('fr-FR'));
+    } catch (e) { etat(/fetch|network|load/i.test(e.message) ? 'Pas de connexion Internet, nouvel essai dans 90 secondes' : e.message, true); }
+    attente = setTimeout(function () { if (document.hidden) attente = null; else charger(); }, 90000);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && attente === null) charger(); });
+  $('maj').onclick = charger;
+  $('tout').onclick = function () { toutes = !toutes; tableau(); };
+  charger();
+})();
+</script>
+</body>
+</html>
