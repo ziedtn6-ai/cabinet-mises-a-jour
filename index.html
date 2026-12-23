@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Télécharger Cabinet</title>
+<meta name="description" content="Dossiers patients, ordonnances, rendez-vous et caisse, sur l'ordinateur de votre cabinet. Essai gratuit de 60 jours, Windows et Mac.">
+<meta property="og:type" content="website"><meta property="og:title" content="Cabinet, le logiciel du cabinet médical">
+<meta property="og:description" content="Dossiers, ordonnances, rendez-vous et caisse. Vos données restent chez vous. Essai gratuit de 60 jours, Windows et Mac.">
+<meta property="og:url" content="https://ziedtn6-ai.github.io/cabinet-mises-a-jour/"><meta property="og:image" content="https://ziedtn6-ai.github.io/cabinet-mises-a-jour/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
+<style>
+@font-face{font-family:"DM Sans";font-weight:400;src:url(dm-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"DM Sans";font-weight:600;src:url(dm-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"DM Sans";font-weight:700;src:url(dm-700.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--nuit:#15314b;--encre:#1a2b3b;--doux:#4c6070;--eau:#c4e8dd;--eau2:#eaf6f2;--vert:#0f766e;--rouge:#d8452f;--trait:#d3dfe4}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:#fff;color:var(--encre);font:17px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.b{padding:clamp(40px,6vw,84px) max(5vw,18px)}.w{max-width:1160px;margin:auto}
+h1,h2,h3{color:var(--nuit);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}h1{font-size:clamp(36px,5.2vw,58px);letter-spacing:-.02em}h2{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.015em}h3{font-size:20px;line-height:1.25}
+p{margin:0;max-width:62ch}a{color:var(--vert)}img,video{max-width:100%;display:block}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;border-radius:12px;border:2px solid var(--vert);background:var(--vert);color:#fff;font:600 17px/1.2 "DM Sans",sans-serif;text-decoration:none;cursor:pointer;text-align:center}
+.bt:hover{background:#0b5f58;border-color:#0b5f58}.bt.l{background:#fff;color:var(--vert)}.bt.l:hover{background:var(--eau2)}
+:focus-visible{outline:3px solid var(--rouge);outline-offset:3px}.pt{font-size:15px;color:var(--doux)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--eau);position:relative;padding-top:22px;padding-bottom:0;overflow:hidden}
+.haut{display:flex;align-items:center;gap:12px;font-weight:700;font-size:21px;color:var(--nuit);margin-bottom:clamp(26px,4vw,54px)}.haut img{width:42px;height:42px;border-radius:10px}.haut a{margin-left:auto;font-size:17px;color:var(--nuit);text-decoration:none;font-weight:600;white-space:nowrap}
+.duo{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(24px,4vw,60px);align-items:center;position:relative;z-index:1;padding-bottom:clamp(64px,7vw,96px)}
+.duo h1+p{font-size:19px;margin:18px 0 26px}
+.act{display:grid;gap:12px;justify-items:start}.act .bt{font-size:19px;min-height:60px;padding-inline:28px}.act .r{display:flex;flex-wrap:wrap;gap:10px}.act .r .bt{font-size:17px;min-height:52px;padding-inline:20px}
+.hero .pt{color:#33495a}
+.pc{position:relative;margin:0}.pc .e{border:clamp(7px,1vw,13px) solid #1d2229;border-radius:16px 16px 4px 4px;background:#1d2229;box-shadow:0 26px 50px -18px rgba(21,49,75,.5)}.pc .e img{width:100%;height:auto;border-radius:4px}
+.pc .s{height:clamp(10px,1.4vw,17px);margin:0 -4%;background:linear-gradient(#eef1f3,#a9b4bc);border-radius:2px 2px 14px 14px;position:relative}.pc .s::after{content:"";position:absolute;left:43%;right:43%;top:0;height:42%;background:#94a1ab;border-radius:0 0 8px 8px}
+.pc figcaption{margin-top:14px;text-align:center}
+.ecg{position:absolute;left:0;right:0;bottom:0;height:58px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='58'%3E%3Cpath d='M0 38h112l9-9 8 9h10l7 10 13-42 14 48 8-16h14l10-11 10 11h85' fill='none' stroke='%23d8452f' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") repeat-x left bottom}
+body:not([data-os=phone]) .o-phone,body[data-os=phone] .o-pc,body[data-os=win] .o-mac,body[data-os=mac] .o-win{display:none}
+@media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.pc{margin:6px 4% 0}.act{justify-items:stretch}.act .r .bt{flex:1 1 130px}}
+</style>
+<header class="b hero">
+ <div class="w">
+  <div class="haut"><img src="icone.png" alt="" width="42" height="42">Cabinet<a href="tel:+21620801075">20&nbsp;80&nbsp;10&nbsp;75</a></div>
+  <div class="duo">
+   <div>
+    <h1>Le logiciel de votre cabinet médical</h1>
+    <p>Dossiers, ordonnances, rendez-vous et caisse au même endroit. Vos données restent sur votre ordinateur. Créé par un médecin, pour les médecins.</p>
+    <div class="act o-phone">
+     <p><strong>Cabinet s’installe sur un ordinateur.</strong> Envoyez-vous le lien, puis ouvrez-le au cabinet&nbsp;:</p>
+     <div class="r"><a class="bt" id="wa" href="#telecharger">WhatsApp</a><a class="bt l" id="ml" href="#telecharger">E-mail</a><button class="bt l" id="cp" type="button">Copier le lien</button></div>
+     <p class="pt" id="cpOk" role="status">Essai gratuit de 60 jours, Windows et Mac.</p>
+    </div>
+    <div class="act o-pc">
+     <a class="bt o-win" data-f="Cabinet-Windows-installation.exe">Télécharger pour Windows</a>
+     <a class="bt o-mac" id="macBt" href="#telecharger">Télécharger pour Mac</a>
+     <p class="pt">Essai gratuit de 60 jours. <span class="ver">Version 1.5.22 du 23 décembre 2026</span>.<br><a href="#telecharger">Voir tous les fichiers</a></p>
+    </div>
+   </div>
+   <figure class="pc"><div class="e"><img src="ecran.jpg" width="1600" height="1000" alt="Tableau de bord de Cabinet&nbsp;: nombre de patients, rendez-vous et recettes du jour, puis la file d’attente avec le bouton Appeler"></div><div class="s"></div><figcaption class="pt">Un vrai écran de Cabinet, avec des patients fictifs</figcaption></figure>
+  </div>
+ </div>
+ <div class="ecg" aria-hidden="true"></div>
+</header>
+
+<style>
+.vid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(26px,5vw,80px);align-items:center}
+.vid video{width:100%;height:auto;aspect-ratio:9/16;border-radius:22px;background:var(--eau2);box-shadow:0 22px 44px -18px rgba(21,49,75,.45)}
+.ch{list-style:none;margin:24px 0 0;padding:0;columns:2;column-gap:28px}.ch li{break-inside:avoid;border-top:1px solid var(--trait)}
+.ch button{all:unset;box-sizing:border-box;display:flex;gap:14px;width:100%;min-height:50px;align-items:center;cursor:pointer;padding:8px 4px}.ch button:hover{background:var(--eau2)}.ch button:focus-visible{outline:3px solid var(--rouge)}
+.ch time{color:var(--rouge);font-weight:600;font-variant-numeric:tabular-nums;flex:none;width:2.6em}
+@media(max-width:860px){.vid{grid-template-columns:minmax(0,1fr)}.vid video{max-width:330px;margin:auto}}@media(max-width:560px){.ch{columns:1}}
+</style>
+<section class="b" id="video"><div class="w vid">
+ <video id="v" controls playsinline preload="none" poster="affiche.jpg" width="720" height="1280" src="video.mp4"></video>
+ <div><h2>Une journée avec Cabinet, en 2 minutes</h2><p style="margin-top:14px">Touchez une ligne pour aller directement au passage qui vous intéresse.</p><ul class="ch" id="ch"></ul></div>
+</div></section>
+
+<style>
+.tel{background:var(--eau2)}.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;margin-top:30px}
+.sys{background:#fff;border-radius:20px;padding:clamp(22px,3vw,34px)}.sys h3{font-size:26px;margin-bottom:8px}.sys>.bt{margin:20px 0 12px;width:100%}
+.mac{list-style:none;margin:18px 0 0;padding:0}.mac li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center;border-top:1px solid var(--trait);padding:15px 0}.mac b{display:block;color:var(--nuit)}.mac .bt{min-height:46px;padding:9px 18px}.mac .oui{background:var(--eau2);margin-inline:-14px;padding-inline:14px;border-radius:12px;border-color:transparent}
+.apr{display:flex;gap:20px;align-items:center;margin-top:16px}.fen{flex:none;width:230px;border:1px solid #c4ccd2;border-radius:12px;background:#f6f7f8;font-size:13px;line-height:1.4;padding:28px 14px 14px;position:relative;text-align:left}.fen::before{content:"";position:absolute;left:12px;top:11px;width:9px;height:9px;border-radius:50%;background:#ec6a5e;box-shadow:15px 0 #f4bf4f,30px 0 #61c554}
+.fen div{display:flex;gap:8px;padding:3px 0}.fen span{width:74px;text-align:right;color:#5b6770;flex:none}.fen .m{outline:3px solid var(--rouge);outline-offset:1px;border-radius:5px;font-weight:600}
+@media(max-width:860px){.g2{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.apr{flex-direction:column;align-items:stretch}.fen{width:100%}.mac li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="b tel" id="telecharger"><div class="w">
+ <h2>Prenez le fichier de votre ordinateur</h2>
+ <p style="margin-top:12px"><span class="ver">Version 1.5.22 du 23 décembre 2026</span>, la même pour toutes les spécialités.</p>
+ <div class="g2">
+  <div class="sys"><h3>Windows</h3><p>Windows 10 ou 11, 64 bits. Un seul fichier pour tous les PC.</p><a class="bt" data-f="Cabinet-Windows-installation.exe">Télécharger pour Windows</a><p class="pt">150 Mo. Installez d’abord Cabinet sur l’ordinateur du médecin, puis avec le même fichier sur celui de la secrétaire.</p><p style="margin-top:22px">Windows 7 et 8 ne conviennent pas.</p><a class="bt l" href="#installer">Voir l’installation en images</a></div>
+  <div class="sys"><h3>Mac</h3>
+   <div class="apr"><div class="fen" role="img" aria-label="Fenêtre À propos de ce Mac&nbsp;: regardez la ligne Puce ou Processeur, puis la ligne macOS"><div class="m"><span>Puce</span>Apple M1</div><div><span>Mémoire</span>8 Go</div><div class="m"><span>macOS</span>Sonoma 14</div></div><p>Ouvrez le menu Pomme, puis <strong>À propos de ce Mac</strong>. Regardez la ligne «&nbsp;Puce&nbsp;» ou «&nbsp;Processeur&nbsp;», et la version de macOS.</p></div>
+   <ul class="mac" id="mac">
+    <li id="m-arm"><div><b>Puce Apple M1, M2, M3 ou plus récente</b><span class="pt">macOS 13 ou plus récent, 158 Mo</span></div><a class="bt l" data-f="Cabinet-Mac-AppleSilicon.dmg">Télécharger</a></li>
+    <li id="m-int"><div><b>Processeur Intel</b><span class="pt">macOS 13 ou plus récent, 164 Mo</span></div><a class="bt l" data-f="Cabinet-Mac-intel.dmg">Télécharger</a></li>
+    <li id="m-old"><div><b>Processeur Intel, Mac plus ancien</b><span class="pt">macOS 10.15 à 12 (Catalina, Big Sur, Monterey), 133 Mo</span></div><a class="bt l" data-f="Cabinet-Mac-Catalina.dmg">Télécharger</a></li>
+   </ul></div>
+ </div>
+</div></section>
+
+<style>
+.seg{display:inline-flex;margin:26px 0 8px;border:2px solid var(--nuit);border-radius:12px;overflow:hidden}.seg button{all:unset;cursor:pointer;padding:12px 28px;min-height:24px;font-weight:600;color:var(--nuit)}.seg [aria-pressed=true]{background:var(--nuit);color:#fff}.seg button:focus-visible{outline:3px solid var(--rouge);outline-offset:-5px}
+.et{list-style:none;padding:0;margin:0}.et li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(24px,5vw,70px);align-items:center;padding:30px 0;border-bottom:1px solid var(--trait)}.et h3{font-size:23px;margin-bottom:8px}.et p+p{margin-top:8px}
+.des{background:var(--eau2);border-radius:18px;padding:clamp(18px,3vw,34px);display:grid;place-items:center;font-size:15px;line-height:1.42}
+.dl{background:#fff;border-radius:10px;box-shadow:0 10px 24px -8px rgba(21,49,75,.35);padding:16px;width:100%;max-width:400px;overflow-wrap:anywhere}.dl .me{margin:12px 0 0 auto;width:max-content;max-width:100%;border:1px solid #d5dbe0;border-radius:8px;padding:6px}.dl .me div{padding:6px 14px}
+.ss{background:#1f5fa6;color:#fff;padding:22px;width:100%;max-width:400px;box-shadow:0 10px 24px -8px rgba(21,49,75,.5);overflow-wrap:anywhere}.ss b{display:block;font-size:20px;font-weight:600;margin-bottom:12px;line-height:1.25}.ss .bs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:22px}.ss .k{border:2px solid #fff;padding:7px 12px}
+.ic{outline:4px solid var(--rouge);outline-offset:4px;border-radius:4px}.ss .ic{outline-color:#ffd34d}.ss u.ic{display:table;margin-top:12px}.dl .me .ic{margin-top:7px}
+.mw{background:#f7f8f9;border:1px solid #cdd4d9;border-radius:14px;box-shadow:0 10px 24px -8px rgba(21,49,75,.35);padding:22px;width:100%;max-width:380px;text-align:center}.mw img{width:62px;margin:0 auto 12px}.mw .k{display:inline-block;background:#e2e6e9;border-radius:8px;padding:7px 18px;margin-top:14px;font-weight:600}
+.dm{display:flex;justify-content:center;align-items:center;gap:24px;font-size:14px}.dm img{width:74px;margin:0 auto 6px}.dm .f{width:78px;height:60px;border-radius:7px;background:linear-gradient(#7cc4ef,#4da3dd);position:relative;margin:14px auto 6px}.dm .f::before{content:"";position:absolute;left:0;top:-9px;width:36px;height:14px;border-radius:6px 6px 0 0;background:#4da3dd}.dm i{font-style:normal;font-size:38px;color:var(--rouge);line-height:1}
+.ch3{display:grid;gap:9px;width:100%;max-width:400px}.ch3 div{background:#fff;border:2px solid var(--trait);border-radius:12px;padding:12px 16px}.ch3 b{display:block;color:var(--nuit)}.ch3 .ic{border-color:#fff;margin-bottom:6px}
+.not{background:#fff3cf;border-radius:18px;padding:clamp(20px,3vw,34px);margin-top:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(24px,5vw,70px)}.not h3{font-size:22px;margin-bottom:8px}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;color:var(--vert);min-height:32px}code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:760px){.et li,.not{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="b" id="installer"><div class="w">
+ <h2>L’installation, en images</h2>
+ <p style="margin-top:12px">Une alerte s’affiche pendant l’installation. Voici où cliquer.</p>
+ <div class="seg" id="seg"><button type="button" data-p="win" aria-pressed="true">Windows</button><button type="button" data-p="mac" aria-pressed="false">Mac</button></div>
+ <ol class="et" id="p-win">
+  <li><div><h3>Gardez le fichier téléchargé</h3><p>Le navigateur Edge peut dire que le fichier «&nbsp;n’est pas couramment téléchargé&nbsp;». Cliquez sur les trois points, puis sur <strong>Conserver</strong>, et confirmez.</p></div><div class="des"><div class="dl"><b>Cabinet-Windows-installation.exe</b> n’est pas couramment téléchargé.<div class="me"><div>Supprimer</div><div class="ic"><b>Conserver</b></div></div></div></div></li>
+  <li><div><h3>Ouvrez-le, puis cliquez sur «&nbsp;Informations complémentaires&nbsp;»</h3><p>Windows affiche un écran bleu. Le bouton pour continuer est caché derrière ce lien.</p></div><div class="des"><div class="ss"><b>Windows a protégé votre ordinateur</b>Une application non reconnue a été bloquée. <u class="ic">Informations complémentaires</u><div class="bs"><span class="k">Ne pas exécuter</span></div></div></div></li>
+  <li><div><h3>Cliquez sur «&nbsp;Exécuter quand même&nbsp;»</h3><p>Vérifiez d’abord que le nom affiché est bien <strong>Cabinet-Windows-installation.exe</strong>.</p></div><div class="des"><div class="ss"><b>Windows a protégé votre ordinateur</b>Application&nbsp;: Cabinet-Windows-installation.exe<br>Éditeur&nbsp;: Éditeur inconnu<div class="bs"><span class="k ic">Exécuter quand même</span><span class="k">Ne pas exécuter</span></div></div></div></li>
+  <li class="fin"></li>
+ </ol>
+ <ol class="et" id="p-mac" hidden>
+  <li><div><h3>Glissez Cabinet dans Applications</h3><p>Ouvrez le fichier téléchargé, puis faites glisser l’icône de Cabinet sur le dossier Applications.</p></div><div class="des"><div class="mw dm"><div><img src="icone.png" alt="">Cabinet</div><i>→</i><div><div class="f"></div>Applications</div></div></div></li>
+  <li><div><h3>Ouvrez Cabinet, puis fermez l’alerte</h3><p>Le Mac dit qu’il ne peut pas vérifier Cabinet. Cliquez sur <strong>Terminé</strong> ou <strong>OK</strong>, pas sur «&nbsp;Placer dans la corbeille&nbsp;».</p></div><div class="des"><div class="mw"><img src="icone.png" alt=""><b>«&nbsp;Cabinet&nbsp;» n’a pas été ouvert</b><br>Le développeur n’a pas pu être vérifié.<br><span class="k ic">Terminé</span></div></div></li>
+  <li><div><h3>Autorisez Cabinet dans les réglages</h3><p>Menu Pomme, <strong>Réglages Système</strong>, <strong>Confidentialité et sécurité</strong>. Tout en bas, cliquez sur <strong>Ouvrir quand même</strong>, puis tapez le mot de passe du Mac.</p><p class="pt">Sur un Mac plus ancien&nbsp;: Préférences Système, Sécurité et confidentialité, onglet Général.</p></div><div class="des"><div class="mw" style="text-align:left"><b>Sécurité</b><br>«&nbsp;Cabinet&nbsp;» a été bloqué pour protéger votre Mac.<div style="text-align:right"><span class="k ic">Ouvrir quand même</span></div></div></div></li>
+  <li class="fin"></li>
+ </ol>
+ <p class="pt" style="margin-top:16px">Dessins simplifiés&nbsp;: le texte exact peut changer selon la version de Windows ou de macOS.</p>
+ <div class="not">
+  <div><h3>Pourquoi cette alerte&nbsp;?</h3><p>Microsoft et Apple l’affichent pour les logiciels qui n’ont pas leur certificat payant. Cabinet n’a pas ce certificat. Téléchargez-le seulement depuis cette page. En cas de doute, appelez le <a href="tel:+21620801075">20&nbsp;80&nbsp;10&nbsp;75</a> avant d’installer.</p>
+   <details id="emp" hidden><summary>Contrôler le fichier (pour un informaticien)</summary><p class="pt" style="margin-top:8px">Empreintes SHA-256 des fichiers, <span class="ver"></span>&nbsp;:</p><div id="sha"></div></details></div>
+  <div><h3>Notez votre phrase de récupération</h3><p>Cabinet l’affiche à la fin de l’installation. Recopiez-la sur papier et gardez-la hors de l’ordinateur. Sans elle, personne ne peut rouvrir vos sauvegardes sur un autre ordinateur, même pas l’auteur du logiciel.</p></div>
+ </div>
+</div></section>
+
+<style>
+.sav{background:var(--eau)}.sav dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,4vw,56px);margin:34px 0 0}.sav dt{font-weight:700;font-size:21px;line-height:1.22;color:var(--nuit);margin-bottom:8px}.sav dd{margin:0}
+.ctc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:center}.ctc .n{font-size:clamp(40px,7vw,76px);font-weight:700;line-height:1.05;letter-spacing:-.02em;color:var(--nuit);text-decoration:none;white-space:nowrap}
+footer{border-top:1px solid var(--trait);padding:22px max(5vw,18px);font-size:15px;color:var(--doux)}
+@media(max-width:900px){.sav dl{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.sav dl,.ctc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="b sav"><div class="w"><h2>Ce qu’il faut savoir avant d’essayer</h2>
+ <dl>
+  <div><dt>L’essai dure 60 jours, poste de la secrétaire compris</dt><dd>Il commence le jour de l’installation. Aucun paiement n’est demandé pour essayer.</dd></div>
+  <div><dt>Après l’essai, vos dossiers restent lisibles</dt><dd>Vous pouvez toujours les consulter, les imprimer et les exporter. Il faut une licence pour continuer à saisir.</dd></div>
+  <div><dt>Vous pouvez essayer sans vrais patients</dt><dd>Cabinet propose 18 patients fictifs au premier démarrage. Ils s’effacent en un clic.</dd></div>
+  <div><dt>Vos données restent sur votre ordinateur</dt><dd>Elles sont chiffrées et sauvegardées chaque soir si l’ordinateur est allumé, avec une copie possible sur clé USB.</dd></div>
+  <div><dt>Cabinet fonctionne sans Internet</dt><dd>Internet sert au téléchargement, aux mises à jour, aux rappels WhatsApp et aux actualités médicales.</dd></div>
+  <div><dt>Vous choisissez votre spécialité</dt><dd>Outils adaptés pour&nbsp;: généraliste, dentiste, cardiologue, pédiatre, pneumologue, gynécologue, chirurgien, ophtalmologue, psychiatre, gastro-entérologue, oncologue.</dd></div>
+ </dl></div></section>
+
+<section class="b"><div class="w ctc">
+ <div><h2>Besoin d’aide pour installer&nbsp;?</h2><p style="margin:12px 0 18px">Appelez, tous les jours de 12 h à 14 h.</p><a class="n" href="tel:+21620801075">20&nbsp;80&nbsp;10&nbsp;75</a></div>
+ <div><a class="bt" href="https://wa.me/21620801075?text=Bonjour%2C%20je%20voudrais%20essayer%20Cabinet.">Écrire sur WhatsApp</a></div>
+</div></section>
+<footer>© 2026 Dr Toumi Med Zied. Cabinet, logiciel de gestion de cabinet médical.</footer>
+
+<script>
+{
+const SITE='https://ziedtn6-ai.github.io/cabinet-mises-a-jour/',DEPOT='ziedtn6-ai/cabinet-mises-a-jour',$=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const lien=f=>'https://github.com/'+DEPOT+'/releases/latest/download/'+f;
+$$('[data-f]').forEach(a=>a.href=lien(a.dataset.f));
+
+// Ordinateur ou téléphone du visiteur
+const ua=navigator.userAgent,uad=navigator.userAgentData,tab=/Macintosh/.test(ua)&&navigator.maxTouchPoints>1;
+const os=/Android|iPhone|iPad|iPod/i.test(ua)||tab?'phone':/Windows/.test(ua)?'win':/Macintosh|Mac OS X/.test(ua)?'mac':'';
+document.body.dataset.os=os;
+if(os==='mac'&&uad&&uad.platform==='macOS'&&uad.getHighEntropyValues)uad.getHighEntropyValues(['architecture','platformVersion']).then(h=>{
+  if(!h.architecture)return;const v=parseFloat(h.platformVersion),li=$('#'+(h.architecture==='arm'?'m-arm':v&&v<13?'m-old':'m-int'));
+  li.classList.add('oui');$('#macBt').href=li.querySelector('a').href;}).catch(()=>{});
+
+// S'envoyer le lien
+const msg='Cabinet, le logiciel du cabinet médical. À ouvrir sur l’ordinateur du cabinet : '+SITE;
+$('#wa').href='https://wa.me/?text='+encodeURIComponent(msg);
+$('#ml').href='mailto:?subject='+encodeURIComponent('Installer Cabinet au cabinet')+'&body='+encodeURIComponent(msg);
+$('#cp').onclick=async()=>{let ok=0;try{await navigator.clipboard.writeText(SITE);ok=1}catch{}$('#cpOk').textContent=ok?'Lien copié. Collez-le dans un message à vous-même.':'Copiez ce lien : '+SITE};
+
+// Vidéo : passages
+const CH=[[7.4,'L’arrivée du patient'],[14.8,'Le dossier'],[23.4,'Les courbes'],[29.7,'Les recommandations'],[36.2,'L’ordonnance et les allergies'],[43.9,'Certificat, lettre, CNAM'],[55.3,'Reprise après une urgence'],[63.4,'Les rappels WhatsApp'],[71.5,'Les patients perdus de vue'],[76.2,'La caisse'],[82,'La sauvegarde'],[92.3,'Vos anciens dossiers'],[99.9,'Les 11 spécialités']];
+$('#ch').innerHTML=CH.map(([t,n])=>`<li><button type="button" data-t="${t}"><time>${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}</time>${n}</button></li>`).join('');
+$('#ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=$('#v'),va=()=>{v.currentTime=+b.dataset.t;v.play().catch(()=>{})};if(v.readyState)va();else{v.addEventListener('loadedmetadata',va,{once:true});v.load()}v.scrollIntoView({block:'center'})};
+
+// Installation : Windows ou Mac
+$$('.fin').forEach(l=>l.innerHTML='<div><h3>Choisissez «&nbsp;Poste principal du médecin&nbsp;»</h3><p>Indiquez votre spécialité et créez votre mot de passe. Sur l’ordinateur de la secrétaire, choisissez «&nbsp;Poste secrétaire&nbsp;».</p></div><div class="des"><div class="ch3"><div class="ic"><b>Poste principal du médecin</b>Nouveau cabinet. À installer en premier.</div><div><b>Restaurer une sauvegarde</b>Nouvel ordinateur ou panne.</div><div><b>Poste secrétaire</b>Relié au médecin par le réseau du cabinet.</div></div></div>');
+const montrer=p=>{for(const b of $$('#seg button'))b.setAttribute('aria-pressed',b.dataset.p===p);$('#p-win').hidden=p!=='win';$('#p-mac').hidden=p!=='mac'};
+$('#seg').onclick=e=>{const b=e.target.closest('button');b&&montrer(b.dataset.p)};montrer(os==='mac'?'mac':'win');
+
+// Version en ligne et empreintes, lues sur GitHub
+fetch('https://api.github.com/repos/'+DEPOT+'/releases/latest').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+  const t='Version '+String(j.tag_name).replace(/^v/,'')+' du '+new Date(j.published_at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  $$('.ver').forEach(e=>e.textContent=t);
+  const L=j.assets.filter(a=>/\.(exe|dmg)$/.test(a.name)&&a.digest);if(!L.length)return;
+  for(const a of L){const p=document.createElement('p'),c=document.createElement('code'),b=document.createElement('b');b.textContent=a.name;c.textContent=a.digest.replace('sha256:','');p.style.marginTop='10px';p.append(b,document.createElement('br'),c);$('#sha').append(p)}
+  $('#emp').hidden=false}).catch(()=>{});
+}
+</script>
+</body>
+</html>
