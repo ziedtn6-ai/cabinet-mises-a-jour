@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Postes actifs de Cabinet</title>
+<style>
+:root{color-scheme:light;--ink:#16205a;--doux:#4b587a;--bleu:#1b6ca8;--or:#c9a04a;--vert:#11865b;--bord:#dfe7f0;--fond:#f4f7fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}
+.tete{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.etat{font-size:14px;color:var(--doux);display:flex;align-items:center;gap:8px}
+.etat i{width:10px;height:10px;border-radius:50%;background:var(--vert);flex:none}.etat.ko i{background:#c0392b}
+button{border:0;background:var(--ink);color:#fff;font:600 14px inherit;font-family:inherit;padding:10px 16px;border-radius:10px;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.carte{background:#fff;border:1px solid var(--bord);border-radius:16px;padding:20px;margin-bottom:16px}
+.grand{font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.haut{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px}
+.haut .carte{margin-bottom:16px}
+.moyen{font-size:38px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.moyen.vert{color:var(--vert)}
+.lib{color:var(--doux);font-size:14.5px;margin-top:6px}
+.ligne{display:grid;grid-template-columns:150px 1fr 48px;gap:12px;align-items:center;margin:10px 0;font-size:15px}
+.piste{height:14px;background:var(--fond);border-radius:7px;overflow:hidden}.piste span{display:block;height:100%;background:var(--bleu);border-radius:7px;transition:width .4s}
+.ligne b{text-align:right;font-variant-numeric:tabular-nums}
+.tab{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--bord);font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-size:13px;color:var(--doux);font-weight:600}th:first-child,td:first-child{text-align:left}
+.note{font-size:14px;color:var(--doux)}.note p{margin:0 0 8px}
+@media(max-width:720px){.haut{grid-template-columns:1fr 1fr}.haut .carte:first-child{grid-column:1/-1}.ligne{grid-template-columns:110px 1fr 40px}.grand{font-size:56px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="tete">
+    <h1>Postes actifs de Cabinet</h1>
+    <div class="etat" id="etat" role="status"><i></i><span>Chargement…</span></div>
+    <button type="button" id="maj">Actualiser</button>
+  </div>
+  <div class="haut">
+    <div class="carte"><div class="grand" id="total">–</div><div class="lib">postes ayant ouvert Cabinet au moins une fois</div></div>
+    <div class="carte"><div class="moyen vert" id="a30">–</div><div class="lib">actifs ces 30 derniers jours</div></div>
+    <div class="carte"><div class="moyen" id="a7">–</div><div class="lib">actifs ces 7 derniers jours</div></div>
+  </div>
+  <section class="carte"><h2>Par ordinateur</h2><div id="systemes"></div></section>
+  <section class="carte"><h2>Par version</h2><div class="tab"><table>
+    <thead><tr><th>Version</th><th>Postes</th></tr></thead><tbody id="versions"></tbody></table></div></section>
+  <section class="carte note"><h2>Comment lire ces chiffres</h2>
+    <p><b>Postes</b> : chaque installation de Cabinet signale une fois par jour un identifiant anonyme, tiré au hasard et lié à personne. Un poste = un ordinateur sur lequel Cabinet a été ouvert.</p>
+    <p><b>Actifs</b> : postes qui ont ouvert Cabinet récemment — l'image la plus proche du nombre de médecins qui s'en servent vraiment.</p>
+    <p>Aucune donnée sur les médecins ni sur les patients n'est transmise ni affichée ici. La page se met à jour toute seule toutes les 2 minutes.</p></section>
+</main>
+<script>
+// URL du service de comptage (Cloudflare Worker, compte Cloudflare du Dr Toumi).
+const API = "https://cabinet-compteur.ziedtn6.workers.dev";
+const $ = s => document.querySelector(s);
+const OS = { windows: "Windows", mac: "Mac", autre: "Autre" };
+function etat(ok, txt){ const e = $("#etat"); e.className = "etat" + (ok ? "" : " ko"); e.querySelector("span").textContent = txt; }
+function barres(parOS){
+  const tot = Object.values(parOS).reduce((a,b)=>a+b,0) || 1;
+  $("#systemes").innerHTML = Object.entries(parOS).sort((a,b)=>b[1]-a[1]).map(([k,n])=>
+    `<div class="ligne"><span>${OS[k]||k}</span><div class="piste"><span style="width:${Math.round(n/tot*100)}%"></span></div><b>${n}</b></div>`).join("") || '<div class="lib">Aucun poste pour l\'instant.</div>';
+}
+function versions(parVersion){
+  const l = Object.entries(parVersion).sort((a,b)=> a[0]<b[0]?1:-1);
+  $("#versions").innerHTML = l.map(([v,n])=>`<tr><td>${v}</td><td>${n}</td></tr>`).join("") || '<tr><td colspan="2" style="text-align:center;color:var(--doux)">—</td></tr>';
+}
+async function charger(){
+  try{
+    const r = await fetch(API + "/stats", { cache: "no-store" });
+    if(!r.ok) throw 0;
+    const d = await r.json();
+    $("#total").textContent = d.total ?? 0;
+    $("#a30").textContent = d.actifs30 ?? 0;
+    $("#a7").textContent = d.actifs7 ?? 0;
+    barres(d.parOS || {});
+    versions(d.parVersion || {});
+    etat(true, "À jour — " + new Date(d.maj || Date.now()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+  }catch(e){ etat(false, "Service indisponible pour le moment"); }
+}
+$("#maj").addEventListener("click", charger);
+charger();
+setInterval(charger, 120000);
+</script>
+</body>
+</html>
