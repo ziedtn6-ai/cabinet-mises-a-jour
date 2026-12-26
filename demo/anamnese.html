@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Anamnèse — enregistrement et résumé de consultation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F8FA; --surface:#FFFFFF; --ink:#16233B; --muted:#5E6B7E; --line:#DCE3EA;
+  --red:#C8102E; --red-soft:#FDECEE; --blue:#1E5AA8; --blue-soft:#EAF1FB; --ok:#1F7A4D;
+  --sans:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 20px 48px}
+
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:38px;height:38px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
+.brand h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px}
+.ghost:hover{border-color:var(--muted)}
+
+.patient{display:grid;grid-template-columns:2fr .7fr .9fr 1fr;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.pane h2{font-size:16px;font-weight:600;margin:0 0 12px}
+
+/* Bande d'écoute : l'élément signature */
+.listen-band{border-radius:12px;background:var(--ink);color:#fff;padding:16px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.rec{width:76px;height:76px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:var(--red);cursor:pointer;display:grid;place-items:center;transition:transform .15s}
+.rec:active{transform:scale(.96)}
+.rec .dot{width:26px;height:26px;border-radius:50%;background:#fff;transition:border-radius .2s,width .2s,height .2s}
+.rec.on .dot{border-radius:4px;width:22px;height:22px}
+.rec:disabled{opacity:.45;cursor:not-allowed}
+.band-right{min-width:0}
+.timer{font-size:28px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+canvas#wave{width:100%;height:46px;display:block;margin-top:4px}
+.state{font-size:13px;color:#C9D3E0;margin-top:2px;min-height:1.4em}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.opts .wide{grid-column:1/-1}
+.field select:disabled{opacity:.6}
+.consent{display:flex;gap:10px;align-items:flex-start;background:var(--blue-soft);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.consent input{margin-top:3px;width:16px;height:16px;flex:none}
+
+.tx-head{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px;gap:8px;flex-wrap:wrap}
+.tx-head span{font-weight:600}
+.small{font-size:12.5px;color:var(--muted)}
+.cle-lien{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:12.5px;font-weight:600;color:#1d4ed8;text-decoration:none}.cle-lien:hover{text-decoration:underline}
+textarea#tx{width:100%;min-height:240px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;line-height:1.7;font-size:15.5px;background:#fff;unicode-bidi:plaintext}
+.interim{min-height:1.5em;color:var(--muted);font-style:italic;margin-top:6px;unicode-bidi:plaintext}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.btn{border:none;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--ink);color:#fff}
+.btn:hover{background:#22345a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.sec:hover{border-color:var(--muted)}
+.notice{margin-top:10px;font-size:13.5px;border-radius:8px;padding:9px 12px;display:none}
+.notice.show{display:block}
+.notice.err{background:var(--red-soft);color:#8A0B20}
+.notice.info{background:var(--blue-soft);color:#173F78}
+
+/* Résumé */
+.empty{color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:28px 20px;text-align:center}
+.empty strong{display:block;color:var(--ink);margin-bottom:4px}
+.synth{font-family:var(--serif);font-size:17px;line-height:1.65;border-left:3px solid var(--ink);padding:2px 0 2px 14px;margin:0 0 18px}
+.sec-t{font-size:13px;font-weight:600;color:var(--muted);margin:18px 0 6px}
+.motif{font-size:16px;font-weight:500}
+.sym{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.sym-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sym-h b{font-size:15.5px}
+.quote{font-size:14px;color:var(--muted);unicode-bidi:plaintext}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:2px 10px;margin-top:6px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13.5px}
+.flags{background:var(--red-soft);border-radius:10px;padding:10px 12px;color:#7A0A1C}
+.flags ul,.todo ul{margin:4px 0 0;padding-left:18px}
+.todo{background:var(--blue-soft);border-radius:10px;padding:10px 12px;color:#173F78}
+details.turns{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+details.turns summary{cursor:pointer;font-weight:600}
+.turn{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.turn .who{font-weight:600}
+.turn .who.p{color:var(--red)}
+.turn .orig{unicode-bidi:plaintext}
+.turn .fr{color:var(--muted);margin-top:2px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes r{to{transform:rotate(360deg)}}
+
+dialog{border:none;border-radius:14px;padding:0;max-width:520px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(22,35,59,.25)}
+dialog::backdrop{background:rgba(22,35,59,.35)}
+.dlg{padding:20px}
+.dlg h3{margin:0 0 6px;font-size:18px}
+.dlg .field{margin-top:12px}
+
+.embed header.top{justify-content:flex-end;margin-bottom:8px}
+.embed .brand{display:none}
+.embed .wrap{padding:12px 12px 24px}
+.btn.go{background:var(--ok)}
+.btn.go:hover{background:#196640}
+/* Pause, niveau sonore, sauvegarde sur l'appareil */
+.band-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:40px}
+.pz{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:transparent;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+.pz:hover{background:rgba(255,255,255,.12)}
+.pz svg{width:15px;height:15px}
+.pz.paused{background:#fff;color:var(--ink);border-color:#fff}
+.lvl{display:flex;gap:3px;align-items:center;flex:none}
+.lvl i{display:block;width:4px;height:14px;border-radius:1px;background:rgba(255,255,255,.16)}
+.lvl i.g{background:#5FD39A}.lvl i.a{background:#FFC861}.lvl i.r{background:#FF6B7D}
+.safe{font-size:12px;color:#A9B8CB;margin-top:2px}
+.safe:empty{display:none}
+.safe.off{color:#FFC861}
+.listen-band.paused{background:#2A3A57}
+.listen-band.paused canvas#wave{opacity:.35}
+.listen-band.paused .timer{color:#C9D3E0}
+.lvwarn{display:none;margin-top:6px;font-size:13px;color:#16233B;background:#FFD08A;border-radius:6px;padding:5px 9px}
+.lvwarn.show{display:block}
+
+/* Aperçu en direct (mode « En direct + Gemini ») */
+.draft{margin:0 0 4px;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;background:#FBFCFD}
+.draft-h{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.draft-t{max-height:150px;overflow:auto;color:#3E4B5E;font-size:14.5px;line-height:1.6;unicode-bidi:plaintext;white-space:pre-wrap;min-height:1.6em}
+.draft-t em{color:#8B97A8}
+
+/* Consultations à récupérer */
+.recover{background:#FFF8E6;border:1px solid #EFD9A3;border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.recover-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.recover-h b{font-size:15px}
+.recover-h .small{flex:1;min-width:200px}
+.rc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #F1E3BE}
+.rc:first-child{border-top:none}
+.rc-info{flex:1;min-width:220px;font-size:14.5px}
+.rc-meta{font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 8px;margin-left:8px;background:var(--red-soft);color:#8A0B20;vertical-align:1px}
+.tag.ok{background:#E7F4EC;color:var(--ok)}
+.btn.sm{padding:6px 11px;font-size:13px}
+/* Dossier transmis par Cabinet */
+.dossier{grid-column:1/-1;display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;font-size:13.5px}
+.dossier label.tg{display:flex;gap:8px;align-items:center;font-weight:500;cursor:pointer}
+.dossier label.tg input{width:16px;height:16px;margin:0}
+.dossier .dsum{color:var(--muted);flex:1;min-width:220px}
+.dossier details{flex-basis:100%}
+.dossier summary{cursor:pointer;color:var(--blue);font-size:13px;width:max-content}
+.dossier dl{display:grid;grid-template-columns:170px 1fr;gap:4px 12px;margin:8px 0 2px}
+.dossier dt{color:var(--muted)}
+.dossier dd{margin:0;white-space:pre-wrap}
+.dossier.off .dsum{text-decoration:line-through}
+
+/* Résumé : constantes, diagnostic, comparaison avec le dossier */
+.edited{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 10px;margin-bottom:10px}
+.vit{display:flex;flex-wrap:wrap;gap:6px}
+.vit span{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14.5px;background:#fff;font-variant-numeric:tabular-nums}
+.vit i{font-style:normal;color:var(--muted);font-size:12.5px;margin-right:5px}
+.diag{font-weight:600;font-size:15.5px}
+.disc{background:#FFF4DE;border:1px solid #EFD9A3;border-radius:10px;padding:10px 12px;color:#4A3500}
+.disc-i{padding:7px 0;border-top:1px solid #F1E3BE}
+.disc-i:first-child{border-top:none;padding-top:0}
+.disc-i:last-child{padding-bottom:0}
+.disc-i b{font-weight:600}
+.disc-i.haute b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
+.vs{display:grid;grid-template-columns:96px 1fr;gap:1px 10px;font-size:13.5px;margin-top:3px}
+.vs span:nth-child(odd){color:#8A6A2A}
+.add{background:#EEF6F1;border:1px solid #CBE5D5;border-radius:10px;padding:8px 12px}
+.add-r{display:grid;grid-template-columns:150px 1fr;gap:10px;font-size:14px;padding:3px 0}
+.add-r span:first-child{color:var(--muted)}
+
+/* Mode édition */
+.ed .fld{margin-top:10px}
+.ed label{display:block;font-size:12.5px;color:var(--muted)}
+.ed input,.ed textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;line-height:1.5;color:var(--ink)}
+.ed textarea{resize:vertical;unicode-bidi:plaintext}
+.ed .hint{font-size:12px;color:var(--muted);margin-top:3px}
+.ed .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.ed .vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px}
+.ed .grp{border-top:1px solid var(--line);margin-top:18px;padding-top:2px}
+.ed .grp>h3{font-size:14.5px;margin:12px 0 0}
+.ed .sym{background:var(--paper);margin-top:8px}
+.ed .sym-tools{display:flex;gap:10px;align-items:center}
+.ed .sym-tools input{margin:0;font-weight:600}
+.ed .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
+.ed .sgrid input{padding:5px 8px;font-size:14px}
+.ed .disc-i{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.lnk{background:none;border:none;color:var(--blue);cursor:pointer;padding:6px 0;font-size:13.5px;white-space:nowrap}
+.lnk.del{color:#8A0B20}
+.edit-bar{position:sticky;bottom:0;background:var(--surface);padding:12px 0 2px;border-top:1px solid var(--line);margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+
+/* Choix de l'insertion dans Cabinet */
+.ins{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.ins-h{font-weight:600;font-size:14.5px;margin-bottom:2px}
+.ins label{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px;cursor:pointer}
+.ins label input{margin-top:3px;width:16px;height:16px;flex:none}
+.ins label small{display:block;color:var(--muted);font-size:12.5px;unicode-bidi:plaintext}
+.ins label.off{opacity:.5;cursor:default}
+.ins-report{margin-top:10px;font-size:13.5px;border-radius:8px;padding:8px 12px;background:#E7F4EC;color:#14532D}
+.ins-report.warn{background:#FFF4DE;color:#4A3500}
+.ins-report ul{margin:4px 0 0;padding-left:18px}
+.ins-report b{font-weight:600}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .patient{grid-template-columns:1fr 1fr}
+}
+@media (max-width:520px){
+  .opts{grid-template-columns:1fr}
+  .ed .grid2{grid-template-columns:1fr}
+  .edit-bar{flex-wrap:nowrap}
+  .edit-bar .btn{flex:1 1 auto;padding:9px 10px;font-size:14px}
+  .ed .vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dossier dl,.add-r,.vs{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr}
+  .turn{grid-template-columns:1fr;gap:2px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+  body{background:#fff}
+  header.top .ghost,.listen-pane,.actions,.notice,.recover,.ins,.dossier{display:none!important}
+  .grid{grid-template-columns:1fr}
+  .pane{border:none;padding:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 12h3l2-6 4 12 3-8 2 4h4"/></svg>
+      </div>
+      <div>
+        <h1>Anamnèse</h1>
+        <p>Enregistrer la consultation, transcrire, résumer les symptômes</p>
+      </div>
+    </div>
+    <div class="row" style="margin:0">
+      <button class="ghost" id="newConsult" type="button">Nouvelle consultation</button>
+      <button class="ghost" id="openSettings" type="button">Réglages</button>
+    </div>
+  </header>
+
+  <section class="recover" id="recover" aria-label="Consultations à récupérer" hidden>
+    <div class="recover-h">
+      <b>Consultations à récupérer</b>
+      <span class="small">Sauvegardées sur cet appareil, effacées automatiquement après 7 jours.</span>
+      <button class="btn sec sm" id="recoverClear" type="button" hidden>Tout supprimer</button>
+    </div>
+    <div id="recoverList"></div>
+  </section>
+
+  <section class="patient" aria-label="Patient">
+    <div class="field"><label for="pName">Patient</label><input id="pName" placeholder="Nom et prénom"></div>
+    <div class="field"><label for="pAge">Âge</label><input id="pAge" inputmode="numeric" placeholder="ans"></div>
+    <div class="field"><label for="pSex">Sexe</label>
+      <select id="pSex"><option value="">—</option><option>Femme</option><option>Homme</option></select></div>
+    <div class="field"><label for="pDate">Date</label><input id="pDate" type="date"></div>
+    <div class="dossier" id="dossierBar" hidden>
+      <label class="tg"><input type="checkbox" id="useDossier" checked> Tenir compte du dossier de Cabinet</label>
+      <span class="dsum" id="dossierSum"></span>
+      <details><summary>Voir ce qui est transmis</summary><dl id="dossierDl"></dl>
+        <div class="small">Ces informations accompagnent la transcription envoyée au moteur de résumé.</div></details>
+    </div>
+  </section>
+
+  <main class="grid">
+    <section class="pane listen-pane">
+      <h2>Consultation</h2>
+      <label class="consent">
+        <input type="checkbox" id="consent">
+        <span>Le patient a été informé et accepte l'enregistrement de la consultation (loi organique n° 2004-63 sur la protection des données personnelles).</span>
+      </label>
+
+      <div class="listen-band" id="band">
+        <button class="rec" id="rec" type="button" aria-label="Démarrer l'enregistrement" disabled><span class="dot"></span></button>
+        <div class="band-right">
+          <div class="band-top">
+            <div class="timer" id="timer">00:00</div>
+            <button class="pz" id="pause" type="button" aria-label="Mettre en pause" hidden></button>
+            <div class="lvl" id="lvl" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <canvas id="wave" aria-hidden="true"></canvas>
+          <div class="state" id="state">Cochez le consentement pour activer le micro.</div>
+          <div class="safe" id="safe" role="status"></div>
+          <div class="lvwarn" id="lvwarn" role="status"></div>
+        </div>
+      </div>
+
+      <div class="opts">
+        <div class="field wide">
+          <label for="engine">Transcription</label>
+          <select id="engine">
+            <option value="hybrid">En direct, puis Gemini à l'arrêt (recommandé)</option>
+            <option value="live">En direct seulement (navigateur)</option>
+            <option value="gemini">Gemini (Google) à l'arrêt — comprend la derja</option>
+            <option value="whisper">Whisper (Groq) à l'arrêt — français surtout</option>
+          </select>
+        </div>
+        <div class="field" id="langWrap">
+          <label for="lang">Langue du direct</label>
+          <select id="lang">
+            <option value="ar-TN">Derja tunisienne</option>
+            <option value="fr-FR">Français</option>
+            <option value="ar-SA">Arabe standard</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="mic">Micro</label>
+          <select id="mic"><option value="">Micro par défaut du système</option></select>
+        </div>
+      </div>
+
+      <div class="draft" id="draft" hidden>
+        <div class="draft-h">Aperçu en direct, provisoire : la transcription Gemini le remplacera à l'arrêt.</div>
+        <div class="draft-t" id="draftT" dir="auto"></div>
+      </div>
+
+      <div class="tx-head">
+        <span>Transcription</span>
+        <div class="row" style="margin:0">
+          <label class="btn sec" for="audioFile" style="cursor:pointer">Importer un audio</label>
+          <input type="file" id="audioFile" accept="audio/*,video/webm,video/mp4" hidden>
+          <button class="btn sec" id="clearTx" type="button">Effacer</button>
+        </div>
+      </div>
+      <textarea id="tx" dir="auto" placeholder="La transcription apparaît ici. Vous pouvez la corriger ou y coller un texte avant l'analyse."></textarea>
+      <div class="interim" id="interim" dir="auto"></div>
+
+      <div class="row">
+        <button class="btn" id="analyze" type="button">Résumer les symptômes</button>
+        <button class="btn sec" id="stopAnalyze" type="button" hidden>Arrêter</button>
+        <button class="btn sec" id="retryTx" type="button" hidden>Transcrire l'audio</button>
+        <button class="btn sec" id="saveAudio" type="button" hidden>Télécharger l'audio</button>
+      </div>
+      <div class="notice" id="notice" role="status"></div>
+    </section>
+
+    <section class="pane" id="summaryPane">
+      <h2>Résumé clinique</h2>
+      <div id="summary">
+        <div class="empty"><strong>Aucun résumé pour l'instant</strong>Enregistrez ou collez la conversation, puis lancez « Résumer les symptômes ».</div>
+      </div>
+      <div class="ins" id="ins" hidden></div>
+      <div class="row actions" id="actions" hidden>
+        <button class="btn go" id="insert" type="button" hidden>Insérer dans la consultation</button>
+        <button class="btn sec" id="edit" type="button">Modifier</button>
+        <button class="btn sec" id="copy" type="button">Copier</button>
+        <button class="btn sec" id="dl" type="button">Télécharger (.txt)</button>
+        <button class="btn sec" id="print" type="button">Imprimer</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="settings">
+  <div class="dlg">
+    <h3>Réglages</h3>
+    <p class="small">Les clés restent sur cet ordinateur. Gemini et Groq ont une offre gratuite ; la clé Claude (Anthropic) est payante à l'usage et donne le résumé le plus précis. Si Claude échoue, Groq prend le relais.</p>
+    <div class="field"><label for="kGem">Clé Google Gemini — transcription derja + français</label><input id="kGem" type="password" autocomplete="off" placeholder="AIza…"><div class="small"><a class="cle-lien" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">🔑 Obtenir une clé Gemini (gratuite) ↗</a> — connectez-vous avec un compte Google, « Create API key », puis copiez la clé ici.</div></div>
+    <div class="field"><label for="kGroq">Clé Groq — Whisper (transcription) et résumé de secours</label><input id="kGroq" type="password" autocomplete="off" placeholder="gsk_…"><div class="small"><a class="cle-lien" href="https://console.groq.com/keys" target="_blank" rel="noopener">🔑 Obtenir une clé Groq (gratuite) ↗</a> — créez un compte, « Create API Key », puis copiez la clé ici (elle ne s'affiche qu'une fois).</div></div>
+    <div class="field"><label for="kAnth">Clé Claude (Anthropic) — résumé clinique (optionnel, recommandé)</label><input id="kAnth" type="password" autocomplete="off" placeholder="sk-ant-…"><div class="small"><a class="cle-lien" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">🔑 Obtenir une clé Claude (payante) ↗</a> — créez un compte, ajoutez du crédit dans « Billing », puis « Create Key » et copiez la clé ici.</div></div>
+    <div class="field"><label for="wlang">Langue de la consultation (Whisper)</label>
+      <select id="wlang" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff">
+        <option value="mix">Derja + français mélangés (recommandé)</option><option value="ar">Derja / arabe seulement</option><option value="fr">Français seulement</option><option value="auto">Détection automatique</option>
+      </select>
+      <div class="small">« Mélangés » transcrit l'audio deux fois, en arabe et en français, puis le résumé fusionne les deux. Deux requêtes Groq par consultation, toujours dans le quota gratuit.</div></div>
+    <div class="field"><label for="vocab">Médicaments et termes de votre cabinet</label>
+      <textarea id="vocab" rows="4" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px" placeholder="Un nom par ligne ou séparés par des virgules (ex. Amoclan, Neurorubine…)"></textarea>
+      <div class="small">Ils s'ajoutent à la liste intégrée et sont prioritaires pour la transcription et la correction.</div></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn sec" id="closeSettings" type="button">Annuler</button>
+      <button class="btn" id="saveSettings" type="button">Enregistrer les clés</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const els = {
+    rec:$('rec'), pause:$('pause'), band:$('band'), timer:$('timer'), state:$('state'), wave:$('wave'), consent:$('consent'),
+    lvl:$('lvl'), lvwarn:$('lvwarn'), safe:$('safe'), mic:$('mic'),
+    engine:$('engine'), lang:$('lang'), langWrap:$('langWrap'), tx:$('tx'), interim:$('interim'),
+    draft:$('draft'), draftT:$('draftT'),
+    analyze:$('analyze'), stopAnalyze:$('stopAnalyze'), saveAudio:$('saveAudio'), retryTx:$('retryTx'), notice:$('notice'),
+    summary:$('summary'), actions:$('actions'), audioFile:$('audioFile'),
+    recover:$('recover'), recoverList:$('recoverList'), recoverClear:$('recoverClear')
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const arr = a => Array.isArray(a) ? a.filter(x => x && String(x).trim()) : [];
+  const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+  const fmt = ms => { const s = Math.floor((ms || 0) / 1000); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+  $('pDate').value = today();
+  let extraVocab = [];   // médicaments transmis par Cabinet
+  const bridge = { origin:null, embedded: window.parent !== window, timer:null, pid:null };
+
+  /* ---------- Stockage local (protégé) ---------- */
+  const store = {
+    get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+    set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch {} }
+  };
+
+  /* ---------- Capacités Claude (si ouvert dans Claude) ---------- */
+  let sampleFn = null, downloadsCap = null;
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('sample').then(s => { sampleFn = s; }).catch(()=>{});
+    window.claude.use('downloads').then(d => { downloadsCap = d; }).catch(()=>{});
+  }
+
+  /* ---------- Notices ---------- */
+  function notify(msg, kind='info'){
+    els.notice.className = 'notice show ' + kind;
+    els.notice.textContent = msg;
+  }
+  function clearNotice(){ els.notice.className = 'notice'; els.notice.textContent=''; }
+
+  /* ---------- Réglages ---------- */
+  const dlg = $('settings');
+  $('openSettings').onclick = () => { $('kGem').value = store.get('anm_gem'); $('kGroq').value = store.get('anm_groq'); $('kAnth').value = store.get('anm_anth'); $('vocab').value = store.get('anm_vocab'); $('wlang').value = whisperMode(); dlg.showModal(); };
+  $('closeSettings').onclick = () => dlg.close();
+  $('saveSettings').onclick = () => {
+    if ($('kGem').value.trim() !== store.get('anm_gem')) { store.set('anm_gem_list', ''); store.set('anm_gem_model', ''); GEM.list = null; }
+    store.set('anm_gem', $('kGem').value.trim()); store.set('anm_groq', $('kGroq').value.trim()); store.set('anm_anth', $('kAnth').value.trim()); store.set('anm_vocab', $('vocab').value.trim()); store.set('anm_wmode', $('wlang').value);
+    dlg.close(); notify('Réglages enregistrés dans ce navigateur.');
+  };
+
+  /* ---------- État de la consultation ---------- */
+  // sid : change à chaque nouveau patient (les résultats tardifs de l'ancien sont ignorés)
+  // sessId : consultation sauvegardée sur l'appareil (IndexedDB)
+  const S = { on:false, paused:false, t0:0, acc:0, tick:null, stream:null, recorder:null, chunks:[],
+              recog:null, recogBlocked:false, restarts:[], blob:null, blobDone:false, busy:false,
+              engine:'hybrid', sid:0, sessId:null, kept:false, draft:'' };
+  const elapsed = () => S.acc + (S.on && !S.paused ? Date.now() - S.t0 : 0);
+  let last = null, insertedOnce = false;
+
+  /* ---------- Sauvegarde sur l'appareil (IndexedDB) ----------
+     L'audio est écrit seconde par seconde, la transcription et le résumé à chaque modification.
+     Un rechargement, un plantage ou une mise en veille ne fait plus perdre la consultation. */
+  const DB = (() => {
+    let pr = null;
+    const open = () => pr || (pr = new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('IndexedDB indisponible'));
+      const r = indexedDB.open('anamnese', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains('sessions')) db.createObjectStore('sessions', { keyPath:'id' });
+        if (!db.objectStoreNames.contains('chunks')) db.createObjectStore('chunks', { keyPath:['sess','n'] });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('IndexedDB bloquée'));
+    }));
+    const range = id => IDBKeyRange.bound([id, 0], [id, Infinity]);
+    const run = async (names, mode, fn) => {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction(names, mode);
+        const req = fn(t);
+        t.oncomplete = () => res(req ? req.result : undefined);
+        t.onerror = t.onabort = () => rej(t.error);
+      });
+    };
+    return {
+      put:       s => run('sessions', 'readwrite', t => t.objectStore('sessions').put(s)),
+      all:       () => run('sessions', 'readonly', t => t.objectStore('sessions').getAll()),
+      chunk:     (sess, n, buf) => run('chunks', 'readwrite', t => t.objectStore('chunks').put({ sess, n, buf })),
+      chunks:    id => run('chunks', 'readonly', t => t.objectStore('chunks').getAll(range(id))),
+      dropAudio: id => run('chunks', 'readwrite', t => t.objectStore('chunks').delete(range(id))),
+      del:       id => run(['sessions','chunks'], 'readwrite', t => { t.objectStore('sessions').delete(id); t.objectStore('chunks').delete(range(id)); })
+    };
+  })();
+
+  const SESS = { recs:{}, q:Promise.resolve(), ok:true, list:[] };
+  function storageFailed(e){
+    if (!SESS.ok) return;
+    SESS.ok = false;
+    els.safe.classList.add('off');
+    els.safe.textContent = 'Sauvegarde locale indisponible';
+    console.warn('Anamnèse — sauvegarde locale :', e);
+  }
+  function savedUI(text){ if (SESS.ok) { els.safe.classList.remove('off'); els.safe.textContent = text; } }
+  function sessPatch(id, patch){
+    if (!id || !SESS.ok) return;
+    const r = SESS.recs[id] = Object.assign(SESS.recs[id] || { id }, patch, { updated: Date.now() });
+    const snap = Object.assign({}, r);
+    SESS.q = SESS.q.then(() => DB.put(snap)).catch(storageFailed);
+  }
+  function patientInfo(){ return { name:$('pName').value.trim(), age:$('pAge').value.trim(), sex:$('pSex').value, date:$('pDate').value }; }
+  function ensureSession(){
+    if (S.sessId) return S.sessId;
+    S.sessId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    sessPatch(S.sessId, Object.assign({ created:Date.now(), pid:bridge.pid, state:'idle', dur:0, audio:false, mime:'', tx:'', draft:'', summary:null, kept:false }, patientInfo()));
+    return S.sessId;
+  }
+  function doSave(){
+    if (!S.sessId && !els.tx.value.trim() && !S.draft.trim()) return;
+    sessPatch(ensureSession(), Object.assign({ tx:els.tx.value, draft:S.draft }, patientInfo()));
+  }
+  let saveT = null;
+  function saveSoon(){ if (saveT) return; saveT = setTimeout(() => { saveT = null; doSave(); }, 800); }
+  function flushSave(){ if (saveT) { clearTimeout(saveT); saveT = null; } doSave(); }
+  function markKept(){ S.kept = true; if (S.sessId) sessPatch(S.sessId, { kept:true }); }
+  els.tx.addEventListener('input', saveSoon);
+  ['pName','pAge','pSex','pDate'].forEach(i => $(i).addEventListener('input', () => { if (S.sessId) saveSoon(); }));
+
+  /* ---------- Consentement / moteur / micro ---------- */
+  els.consent.onchange = () => {
+    els.rec.disabled = !els.consent.checked && !S.on;
+    if (!S.on) els.state.textContent = els.consent.checked ? 'Prêt. Appuyez pour enregistrer.' : 'Cochez le consentement pour activer le micro.';
+  };
+  const ENGINES = ['hybrid','live','gemini','whisper'];
+  if (ENGINES.includes(store.get('anm_engine'))) els.engine.value = store.get('anm_engine');
+  if (store.get('anm_lang')) els.lang.value = store.get('anm_lang');
+  function syncEngine(){ const e = els.engine.value; els.langWrap.hidden = !(e === 'live' || e === 'hybrid'); refreshRetry(); }
+  els.engine.onchange = () => { store.set('anm_engine', els.engine.value); syncEngine(); };
+  els.lang.onchange = () => store.set('anm_lang', els.lang.value);
+
+  const micSupported = !!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices);
+  async function listMics(){
+    if (!micSupported) { els.mic.disabled = true; return; }
+    try {
+      const devs = (await navigator.mediaDevices.enumerateDevices())
+        .filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications');
+      const want = store.get('anm_mic');
+      els.mic.innerHTML = '<option value="">Micro par défaut du système</option>' +
+        devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || ('Micro ' + (i + 1)))}</option>`).join('');
+      els.mic.value = devs.some(d => d.deviceId === want) ? want : '';
+    } catch {}
+  }
+  els.mic.onchange = () => store.set('anm_mic', els.mic.value);
+
+  /* ---------- Onde audio et niveau sonore ---------- */
+  const ctx2d = els.wave.getContext('2d');
+  let audioCtx = null, analyser = null, rafId = 0, fbuf = null;
+  function sizeCanvas(){ const r = els.wave.getBoundingClientRect(); if (!r.width) return; els.wave.width = r.width * devicePixelRatio; els.wave.height = r.height * devicePixelRatio; }
+  sizeCanvas(); addEventListener('resize', () => { sizeCanvas(); if (!S.on || S.paused) drawIdle(); });
+  function drawIdle(){
+    const {width:w,height:h} = els.wave; ctx2d.clearRect(0,0,w,h);
+    ctx2d.fillStyle = 'rgba(255,255,255,.25)'; ctx2d.fillRect(0,h/2-1,w,2);
+  }
+  drawIdle();
+
+  const segs = Array.from(els.lvl.children);
+  let lvlN = -1;
+  function setLevel(db){
+    const n = Math.round(Math.max(0, Math.min(1, (db + 60) / 57)) * segs.length);
+    if (n === lvlN) return; lvlN = n;
+    segs.forEach((s, i) => { s.className = i < n ? (i >= segs.length - 1 ? 'r' : i >= segs.length - 3 ? 'a' : 'g') : ''; });
+  }
+  const LV = { loud:0, signal:0, clips:[], frame:0, warn:'' };
+  function setWarn(msg){ if (msg === LV.warn) return; LV.warn = msg; els.lvwarn.textContent = msg; els.lvwarn.classList.toggle('show', !!msg); }
+  function resetLevel(){ const t = performance.now(); LV.loud = LV.signal = LV.frame = t; LV.clips = []; setWarn(''); setLevel(-100); }
+
+  function drawLive(){
+    if (!analyser) return;
+    if (!fbuf || fbuf.length !== analyser.fftSize) fbuf = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(fbuf);
+    const {width:w, height:h} = els.wave, dpr = devicePixelRatio || 1;
+    ctx2d.clearRect(0,0,w,h);
+    const bars = Math.max(1, Math.floor(w / (6*dpr))), step = Math.max(1, Math.floor(fbuf.length / bars));
+    let sum = 0, pk = 0;
+    for (let i = 0; i < fbuf.length; i++) { const x = fbuf[i]; sum += x*x; const a = x < 0 ? -x : x; if (a > pk) pk = a; }
+    for (let i = 0; i < bars; i++) {
+      let peak = 0;
+      for (let j = 0; j < step; j++) { const v = Math.abs(fbuf[i*step + j] || 0); if (v > peak) peak = v; }
+      const bh = Math.min(h, Math.max(2*dpr, peak * h * 1.6));
+      ctx2d.fillStyle = i % 2 ? '#FFFFFF' : '#F3A3AE';
+      ctx2d.fillRect(i*6*dpr, (h - bh)/2, 3*dpr, bh);
+    }
+    // Niveau et alertes : micro coupé, voix trop faible, saturation
+    const rms = Math.sqrt(sum / fbuf.length), db = 20 * Math.log10(rms + 1e-9), now = performance.now();
+    if (now - LV.frame > 600) { LV.loud = LV.signal = now; }   // retour après onglet masqué : pas de fausse alerte
+    LV.frame = now;
+    SEG.lastDbT = Date.now(); if (db < -46) { if (!SEG.quietSince) SEG.quietSince = SEG.lastDbT; } else SEG.quietSince = 0;
+    setLevel(db);
+    if (audioCtx && audioCtx.state === 'running') {
+      if (rms > 1e-5) LV.signal = now;
+      if (db > -45) LV.loud = now;
+      if (pk > 0.98) LV.clips.push(now);   // une toux isolée ne compte pas : il faut une saturation répétée
+      while (LV.clips.length && now - LV.clips[0] > 3000) LV.clips.shift();
+      setWarn(now - LV.signal > 3000 ? "Aucun signal : le micro est coupé, ou ce n'est pas le bon micro (menu « Micro »)."
+        : now - LV.loud > 20000 ? "Aucune voix captée depuis 20 secondes. Si quelqu'un parle, rapprochez le micro ou choisissez-en un autre."
+        : LV.clips.length >= 12 ? 'Son saturé : éloignez un peu le micro.' : '');
+    }
+    rafId = requestAnimationFrame(drawLive);
+  }
+
+  /* ---------- Écran toujours allumé pendant l'enregistrement ---------- */
+  const WL = {
+    lock:null, pending:false,
+    async on(){
+      if (this.lock || this.pending || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+      this.pending = true;
+      try {
+        const l = await navigator.wakeLock.request('screen');
+        this.lock = l; l.addEventListener('release', () => { if (this.lock === l) this.lock = null; });
+      } catch {} finally { this.pending = false; }
+    },
+    async off(){ const l = this.lock; this.lock = null; try { l && await l.release(); } catch {} }
+  };
+
+  /* ---------- Enregistrement ---------- */
+  const PAUSE_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg>';
+  const PLAY_SVG  = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.7l8.6-5.6c.5-.3.5-1 0-1.3L5.7 1.7c-.5-.3-1.2.1-1.2.7z"/></svg>';
+
+  function setRecUI(){
+    els.rec.classList.toggle('on', S.on);
+    els.rec.setAttribute('aria-label', S.on ? "Terminer l'enregistrement" : "Démarrer l'enregistrement");
+    els.rec.disabled = !els.consent.checked && !S.on;
+    els.pause.hidden = !S.on;
+    els.pause.classList.toggle('paused', S.paused);
+    els.pause.setAttribute('aria-label', S.paused ? "Reprendre l'enregistrement" : 'Mettre en pause');
+    els.pause.innerHTML = S.paused ? PLAY_SVG : PAUSE_SVG;
+    els.band.classList.toggle('paused', S.on && S.paused);
+    els.engine.disabled = els.lang.disabled = S.on;
+    els.mic.disabled = S.on || !micSupported;
+    if (S.on) els.state.textContent = S.paused ? 'En pause. ▶ pour reprendre, bouton rouge pour terminer.'
+      : S.engine === 'live' ? 'Enregistrement et transcription en cours…'
+      : S.engine === 'hybrid' ? 'Enregistrement en cours. Aperçu en direct ci-dessous.' + segInfo()
+      : 'Enregistrement en cours. Transcription à l\u2019arrêt.' + segInfo();
+  }
+
+  els.rec.onclick = () => S.on ? stop() : start();
+  els.pause.onclick = () => S.paused ? resume() : pause();
+
+  async function start(){
+    if (S.on) return;
+    clearNotice();
+    if (S.blob && !S.blobDone && !confirm("L'enregistrement précédent n'a pas encore été transcrit.\nLe remplacer par un nouvel enregistrement ?\n\n(Annuler, puis « Transcrire l'audio » pour le garder.)")) return;
+    S.engine = els.engine.value;
+    const base = { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 };
+    const micId = els.mic.value;
+    S.stream = null;
+    try {
+      S.stream = await navigator.mediaDevices.getUserMedia({ audio: micId ? Object.assign({ deviceId:{ exact:micId } }, base) : base });
+    } catch (e) {
+      if (micId && /Overconstrained|NotFound|NotReadable/i.test((e && e.name) || '')) {
+        try { S.stream = await navigator.mediaDevices.getUserMedia({ audio: base }); notify('Le micro choisi est introuvable : micro par défaut utilisé.', 'err'); } catch {}
+      }
+      if (!S.stream) {
+        notify("Le micro n'est pas accessible ici. Autorisez le micro dans le navigateur, ou ouvrez l'application hébergée sur votre propre site (Netlify / Cloudflare Pages).", 'err');
+        return;
+      }
+    }
+    listMics();   // les noms des micros ne sont visibles qu'après autorisation
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+
+    const sess = ensureSession();
+    S.chunks = []; S.blob = null; S.blobDone = false; S.kept = false; S.acc = 0;
+    S.draft = ''; draftInterim = ''; renderDraft(); S.recogBlocked = false; S.restarts = [];
+    els.saveAudio.hidden = true; refreshRetry();
+    if (SESS.ok) DB.dropAudio(sess).catch(storageFailed);   // un nouvel enregistrement remplace l'audio précédent de cette consultation
+
+    // Onde et niveau
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume && audioCtx.resume().catch(()=>{});
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 2048; fbuf = null;
+      audioCtx.createMediaStreamSource(S.stream).connect(analyser);
+      resetLevel(); drawLive();
+    } catch { analyser = null; }
+
+    // Enregistrement audio, sauvegardé seconde par seconde sur l'appareil
+    const chunks = S.chunks;
+    const mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    try {
+      const rec = S.recorder = new MediaRecorder(S.stream, mime ? { mimeType:mime, audioBitsPerSecond:32000 } : undefined);
+      sessPatch(sess, Object.assign({ mime: rec.mimeType || mime || 'audio/webm', state:'rec', audio:false, dur:0, kept:false }, patientInfo()));
+      let n = 0;
+      rec.ondataavailable = e => {
+        if (!e.data || !e.data.size) return;
+        chunks.push(e.data);
+        const k = n++;
+        if (!SESS.ok) return;
+        e.data.arrayBuffer().then(buf => DB.chunk(sess, k, buf)).then(() => {
+          const live = S.on && S.sessId === sess;
+          sessPatch(sess, live ? { audio:true, dur:elapsed() } : { audio:true });
+          if (live) savedUI('Sauvegardé sur l\u2019appareil : ' + fmt(elapsed()));
+        }).catch(storageFailed);
+      };
+      rec.start(1000);
+    } catch {
+      S.recorder = null;
+      notify("L'audio ne peut pas être enregistré dans ce navigateur : seule la transcription en direct fonctionnera.", 'err');
+    }
+
+    segBegin();   // transcription Gemini par segments, pendant l'enregistrement
+
+    // Transcription en direct (seule, ou en aperçu avant Gemini)
+    if ((S.engine === 'live' || S.engine === 'hybrid') && !startRecognition()) {
+      if (S.engine === 'hybrid') notify("Aperçu en direct indisponible dans ce navigateur : Gemini transcrira l'audio à l'arrêt.", 'info');
+      else notify("La transcription en direct n'est pas disponible dans ce navigateur (utilisez Chrome ou Edge), ou choisissez Gemini. L'audio est quand même enregistré.", 'err');
+    }
+    els.draft.hidden = S.engine !== 'hybrid';
+
+    S.on = true; S.paused = false; S.t0 = Date.now();
+    S.tick = setInterval(() => { els.timer.textContent = fmt(elapsed()); segTick(); }, 250);
+    WL.on();
+    savedUI(SESS.ok ? 'Sauvegarde sur l\u2019appareil activée' : '');
+    setRecUI();
+  }
+
+  function startRecognition(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return false;
+    const r = new SR();
+    const toDraft = S.engine === 'hybrid';
+    r.lang = els.lang.value; r.continuous = true; r.interimResults = true;
+    r.onresult = e => {
+      if (S.recog !== r) return;   // résultat tardif après arrêt ou pause : ignoré
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript.trim();
+        if (!t) continue;
+        if (e.results[i].isFinal) (toDraft ? addDraft(t) : appendLine(t)); else interim += t + ' ';
+      }
+      if (toDraft) setDraftInterim(interim); else els.interim.textContent = interim;
+    };
+    r.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        S.recogBlocked = true;
+        notify(toDraft ? "Aperçu en direct refusé par le navigateur : Gemini transcrira l'audio à l'arrêt."
+                       : 'Transcription en direct refusée par le navigateur. Choisissez Gemini ou Whisper.', toDraft ? 'info' : 'err');
+      } else if (e.error === 'network') {
+        notify(toDraft ? "Aperçu en direct : connexion requise. L'audio continue d'être enregistré." : 'Transcription en direct : connexion requise.', toDraft ? 'info' : 'err');
+      }
+    };
+    r.onend = () => {   // Chrome coupe la reconnaissance après un silence : on relance, sans boucler indéfiniment
+      if (!(S.on && !S.paused && S.recog === r) || S.recogBlocked) return;
+      const now = Date.now();
+      S.restarts = S.restarts.filter(t => now - t < 10000); S.restarts.push(now);
+      if (S.restarts.length > 6) {
+        S.recog = null;
+        notify("La transcription en direct ne répond plus. L'audio continue d'être enregistré" + (toDraft ? ' et sera transcrit par Gemini.' : ' : « Transcrire l\u2019audio » après l\u2019arrêt.'), 'info');
+        return;
+      }
+      try { r.start(); } catch {}
+    };
+    try { r.start(); } catch { return false; }
+    S.recog = r; return true;
+  }
+  function stopRecognition(){
+    if (S.recog) { const r = S.recog; S.recog = null; try { r.stop(); } catch {} }
+    els.interim.textContent = ''; setDraftInterim('');
+  }
+
+  /* Brouillon en direct (mode « En direct + Gemini ») : affiché à part, remplacé par la transcription Gemini */
+  let draftInterim = '';
+  function renderDraft(){
+    els.draftT.textContent = S.draft;
+    if (draftInterim) { const em = document.createElement('em'); em.textContent = (S.draft ? '\n' : '') + draftInterim; els.draftT.appendChild(em); }
+    els.draftT.scrollTop = els.draftT.scrollHeight;
+  }
+  function addDraft(t){ S.draft = (S.draft ? S.draft + '\n' : '') + t; renderDraft(); saveSoon(); }
+  function setDraftInterim(t){ draftInterim = t; renderDraft(); }
+  function draftToTx(){   // repli si Gemini échoue : le brouillon passe dans la transcription
+    const d = S.draft.trim();
+    S.draft = ''; draftInterim = ''; renderDraft(); els.draft.hidden = true;
+    if (d) appendLine(d);
+    return !!d;
+  }
+
+  function appendLine(t){
+    const v = els.tx.value.replace(/\s+$/,'');
+    els.tx.value = (v ? v + '\n' : '') + t;
+    els.tx.scrollTop = els.tx.scrollHeight;
+    saveSoon();
+  }
+
+  function pause(){
+    if (!S.on || S.paused) return;
+    S.acc += Date.now() - S.t0; S.paused = true;
+    try { if (S.recorder && S.recorder.state === 'recording') { S.recorder.pause(); S.recorder.requestData(); } } catch {}
+    segCloseCur();   // la pause est une coupure naturelle : le segment part en transcription
+    stopRecognition();
+    cancelAnimationFrame(rafId); drawIdle(); setLevel(-100); setWarn('');
+    sessPatch(S.sessId, { state:'pause', dur:elapsed() });
+    els.timer.textContent = fmt(elapsed());
+    setRecUI();
+  }
+  function resume(){
+    if (!S.on || !S.paused) return;
+    S.paused = false; S.t0 = Date.now();
+    try { if (S.recorder && S.recorder.state === 'paused') S.recorder.resume(); } catch {}
+    segOpen();
+    if ((S.engine === 'live' || S.engine === 'hybrid') && !S.recogBlocked) { S.restarts = []; startRecognition(); }
+    if (analyser) { resetLevel(); drawLive(); }
+    sessPatch(S.sessId, { state:'rec' });
+    WL.on();
+    setRecUI();
+  }
+
+  async function stop(){
+    if (!S.on) return;
+    const sid = S.sid, sess = S.sessId, engine = S.engine;
+    if (!S.paused) S.acc += Date.now() - S.t0;
+    const dur = S.acc;
+    S.on = false; S.paused = false; clearInterval(S.tick);
+    els.timer.textContent = fmt(dur);
+    stopRecognition();
+    segCloseCur();   // dernier segment : part en transcription tout de suite
+    const chunks = S.chunks, rec = S.recorder;
+    await new Promise(res => { if (rec && rec.state !== 'inactive') { rec.onstop = res; try { rec.stop(); } catch { res(); } } else res(); });
+    S.stream && S.stream.getTracks().forEach(t => t.stop()); S.stream = null;
+    cancelAnimationFrame(rafId); analyser = null; drawIdle(); setLevel(-100); setWarn('');
+    try { audioCtx && audioCtx.close(); } catch {}
+    audioCtx = null;
+    WL.off();
+    sessPatch(sess, { state:'stop', dur });
+    setRecUI();
+    if (sid !== S.sid) return;   // patient changé pendant l'arrêt : l'audio reste dans « Consultations à récupérer »
+    S.blob = chunks.length ? new Blob(chunks, { type: (rec && rec.mimeType) || 'audio/webm' }) : null;
+    S.blobDone = engine === 'live';
+    els.saveAudio.hidden = !S.blob; refreshRetry();
+    els.state.textContent = 'Enregistrement terminé (' + fmt(dur) + ').';
+    if (S.blob) savedUI('Audio sauvegardé sur l\u2019appareil (' + fmt(dur) + ')');
+    if (engine === 'whisper' && S.blob) transcribeWhisper(S.blob);
+    else if ((engine === 'gemini' || engine === 'hybrid') && S.blob) {
+      if (SEG.on && SEG.items.length) finishSegments(S.blob, engine === 'hybrid', sid);
+      else transcribeGemini(S.blob, engine === 'hybrid');
+    }
+    else if (engine === 'hybrid' && draftToTx()) notify("Aucun audio enregistré : l'aperçu en direct a été placé dans la transcription.", 'info');
+  }
+
+  function busy(on){ S.busy = on; refreshRetry(); }
+  function refreshRetry(){
+    els.retryTx.hidden = !S.blob;
+    els.retryTx.disabled = !!S.busy;
+    els.retryTx.textContent = els.engine.value === 'whisper' ? "Transcrire l'audio (Whisper)" : "Transcrire l'audio (Gemini)";
+  }
+
+  /* ---------- Whisper via Groq ---------- */
+  /* Spécialités courantes en Tunisie : servent d'indice à Whisper et de référence pour la correction */
+  const DRUGS = ['Augmentin','Amoxil','Clamoxyl','Oroken','Zinnat','Rocéphine','Zithromax','Ciflox','Oflocet','Flagyl','Bactrim','Doliprane','Efferalgan','Dafalgan','Paracétamol','Voltarène','Profénid','Brufen','Ibuprofène','Spasfon','Débridat','Motilium','Primpéran','Smecta','Ercéfuryl','Mopral','Inexium','Oméprazole','Gaviscon','Duphalac','Glucophage','Metformine','Diamicron','Amarel','Lantus','Insuline','Coversyl','Amlor','Tenormine','Aprovel','Lasilix','Kardégic','Aspégic','Plavix','Sintrom','Tahor','Crestor','Lévothyrox','Ventoline','Seretide','Symbicort','Singulair','Aerius','Clarityne','Zyrtec','Célestène','Solupred','Médrol','Fluimucil','Rhinathiol','Toplexil','Maxilase','Xanax','Lexomil','Deroxat','Neurorubine','Tardyferon','Speciafoldine','Uvédose'];
+  function vocabList(){
+    const own = store.get('anm_vocab').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+    return [...new Set([...own, ...dossierMeds(), ...extraVocab, ...DRUGS])];
+  }
+  /* Whisper : langue imposée (sinon il « devine » maltais, persan, ourdou…) et prompt dans le style attendu */
+  function whisperMode(){ return store.get('anm_wmode') || 'mix'; }
+  function whisperPrompt(){
+    let p = "Consultation de médecine générale en Tunisie. Dialecte tunisien (derja) mêlé de français. Médecin et patient. Symptômes, douleur, fièvre, toux, tension, sucre, médicaments. Tension 13/8, température 38,5, pouls 80, saturation 97.";
+    const own = store.get('anm_vocab').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean).slice(0, 15);
+    if (own.length) p += ' ' + own.join(', ') + '.';
+    return p;
+  }
+  /* Supprime les artefacts typiques de Whisper : segments « entendus » dans le silence et phrases répétées en boucle */
+  function cleanWhisper(j){
+    const segs = Array.isArray(j.segments) ? j.segments : null;
+    if (!segs) return String(j.text || '').trim();
+    const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const out = [], seen = [];
+    for (const g of segs) {
+      const t = String(g.text || '').trim();
+      if (!t) continue;
+      if (g.no_speech_prob > 0.6 && g.avg_logprob < -0.8) continue;  // rien n'a été dit
+      if (g.compression_ratio > 2.4) continue;                        // boucle de répétition
+      const n = norm(t);
+      if (n && seen.slice(-3).includes(n)) continue;                  // même phrase répétée
+      seen.push(n); out.push(t);
+    }
+    // phrases répétées à l'intérieur d'un même segment
+    return out.join(' ').replace(/([^.!?؟]+[.!?؟])(\s*\1)+/g, '$1').trim();
+  }
+  function extFor(type){ return /mp4|m4a|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : /mpeg|mp3/.test(type) ? 'mp3' : 'webm'; }
+
+  async function transcribeWhisper(blob, name){
+    const key = store.get('anm_groq');
+    if (!key) { notify('Ajoutez une clé Groq dans Réglages pour la transcription Whisper.', 'err'); $('openSettings').click(); return; }
+    const sid = S.sid;
+    busy(true);
+    els.state.innerHTML = '<span class="spin"></span>Transcription Whisper en cours…';
+    const fname = name || ('consultation.' + extFor(blob.type));
+    const once = async lang => {
+      const fd = new FormData();
+      fd.append('file', blob, fname);
+      fd.append('model', 'whisper-large-v3');
+      fd.append('response_format', 'verbose_json');
+      fd.append('temperature', '0');
+      fd.append('prompt', whisperPrompt());
+      if (lang) fd.append('language', lang);
+      const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method:'POST', headers:{ Authorization:'Bearer ' + key }, body:fd });
+      if (!r.ok) throw new Error('Groq ' + r.status + ' : ' + (await r.text()).slice(0,200));
+      return cleanWhisper(await r.json());
+    };
+    try {
+      const mode = whisperMode();
+      if (mode === 'mix') {
+        const [ar, fr] = await Promise.all([once('ar'), once('fr')]);
+        if (sid !== S.sid) return;
+        appendLine('[Passe arabe]\n' + ar + '\n\n[Passe française]\n' + fr);
+      } else {
+        const one = await once(mode === 'auto' ? '' : mode);
+        if (sid !== S.sid) return;
+        appendLine(one);
+      }
+      if (blob === S.blob) S.blobDone = true;
+      els.state.textContent = 'Transcription terminée. Relisez-la, puis résumez.';
+    } catch (e) {
+      if (sid !== S.sid) return;
+      els.state.textContent = 'Transcription impossible. L\u2019audio est conservé : « Transcrire l\u2019audio » pour réessayer.';
+      notify(/Failed to fetch|NetworkError|Content Security/i.test(String(e)) ?
+        "Appel à Groq bloqué dans cette fenêtre. Ouvrez l'application hébergée sur votre site pour utiliser Whisper." :
+        String(e.message || e), 'err');
+    } finally { busy(false); }
+  }
+
+  /* ---------- Gemini : écoute l'audio et transcrit la derja telle qu'elle est dite ---------- */
+  // Les modèles disponibles sont lus sur le compte Google (liste rafraîchie chaque jour) ; cette liste ne sert qu'en secours.
+  const GEMINI_FALLBACK = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+  const GEM = { list:null, noThink:new Set() };
+  function rankGemini(models){
+    const out = [];
+    for (const m of models) {
+      const id = String(m.name || '').replace(/^models\//, '');
+      if (!(m.supportedGenerationMethods || []).includes('generateContent')) continue;
+      if (!/^gemini-/.test(id) || !/flash/.test(id)) continue;
+      if (/tts|image|live|native-audio|embedding|thinking|robotics|computer|nano|exp/i.test(id)) continue;
+      const v = parseFloat((id.match(/^gemini-(\d+(?:\.\d+)?)/) || [])[1]) || 0;
+      let s = v * 10;
+      if (/lite/.test(id)) s -= 4;
+      if (/preview/.test(id)) s -= 2;
+      if (/latest/.test(id)) s = /lite/.test(id) ? 0.5 : 1;   // alias : après les versions explicites
+      out.push([s, id]);
+    }
+    return out.sort((a, b) => b[0] - a[0]).map(x => x[1]).slice(0, 8);
+  }
+  async function geminiModels(key){
+    if (GEM.list) return GEM.list;
+    try {
+      const c = JSON.parse(store.get('anm_gem_list') || 'null');
+      if (c && c.k === key.slice(-6) && Date.now() - c.t < 864e5 && Array.isArray(c.m) && c.m.length) return (GEM.list = c.m);
+    } catch {}
+    let found = [];
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);
+      if (r.ok) found = rankGemini((await r.json()).models || []);
+    } catch {}
+    const list = [...new Set([...found, ...GEMINI_FALLBACK])];
+    if (found.length) { GEM.list = list; store.set('anm_gem_list', JSON.stringify({ t:Date.now(), k:key.slice(-6), m:list })); }
+    return list;
+  }
+
+  // Décode l'audio, le ramène en mono 16 kHz et le découpe en morceaux WAV d'environ 100 s, coupés dans un silence
+  // (des morceaux courts sont transcrits en parallèle : bien plus rapide qu'un long morceau de 5 minutes)
+  const CHUNK_S = 100, CHUNK_WIN_S = 8;
+  function silenceCuts(pcm, rate){
+    const total = pcm.length, target = CHUNK_S * rate, win = CHUNK_WIN_S * rate, blk = Math.max(1, Math.round(rate * 0.05));
+    const cuts = []; let start = 0;
+    while (total - start > target + win) {
+      const a = start + target - win, b = Math.min(total - rate, start + target + win);
+      let best = Math.round((a + b) / 2), bestE = Infinity;
+      for (let i = a; i + blk <= b; i += blk) {
+        let e = 0; for (let j = i; j < i + blk; j++) e += pcm[j] * pcm[j];
+        if (e <= bestE) { bestE = e; best = i + (blk >> 1); }
+      }
+      cuts.push(best); start = best;
+    }
+    return cuts;
+  }
+  async function toWavChunks(blob){
+    // Décodage directement en 16 kHz quand le navigateur le permet : trois fois moins de mémoire pour une longue consultation
+    let ac; try { ac = new AudioContext({ sampleRate:16000 }); } catch { ac = new (window.AudioContext || window.webkitAudioContext)(); }
+    const audio = await ac.decodeAudioData(await blob.arrayBuffer());
+    try { ac.close(); } catch {}
+    const rate = 16000, len = Math.ceil(audio.duration * rate);
+    const off = new OfflineAudioContext(1, len, rate);
+    const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const bounds = [0, ...silenceCuts(pcm, rate), pcm.length], chunks = [];
+    for (let i = 0; i + 1 < bounds.length; i++) chunks.push(encodeWav(pcm.subarray(bounds[i], bounds[i + 1]), rate));
+    return chunks;
+  }
+  function encodeWav(samples, rate){
+    const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    w(0,'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8,'WAVE'); w(12,'fmt ');
+    v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true);
+    v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40, samples.length*2, true);
+    for (let i = 0, o = 44; i < samples.length; i++, o += 2) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+    return buf;
+  }
+  // Exécute des tâches asynchrones avec au plus n en parallèle ; la première erreur arrête le lancement des suivantes
+  async function runPool(tasks, n){
+    let i = 0, stop = false;
+    const worker = async () => { while (!stop && i < tasks.length) { const t = tasks[i++]; try { await t(); } catch (e) { stop = true; throw e; } } };
+    await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, worker));
+  }
+  function toBase64(buf){
+    const b = new Uint8Array(buf); let s = '';
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function geminiPrompt(){
+    return `Transcris mot pour mot cet enregistrement d'une consultation de médecine générale dans un cabinet en Tunisie.
+Les personnes parlent en derja tunisienne et en français, et passent souvent de l'un à l'autre dans la même phrase.
+Règles :
+- Écris la derja en lettres arabes telle qu'elle est prononcée (ex. « عندي سخانة و كحة من تلاثة أيام »). Ne la traduis pas et ne la transforme pas en arabe littéraire.
+- Termes médicaux fréquents en derja tunisienne, pour t'aider à bien entendre : سخانة (fièvre), كحة/سعلة (toux), بلغم, ضيقة نفس/نهجان (dyspnée), دوخة, وجيعة/يوجعني, حرقة/حموضة, لعبان/نرجع, كرشي تجري/إسهال, مكبوس/قبض, تنسيون/طونسيون (tension), سكر (diabète), رعشة, عرق, حكّة, تنمّل/خدر, عيان/تعب, نقصت/زدت في الميزان, حامل. Garde la façon exacte dont le patient le dit.
+- Écris les passages en français en français, en lettres latines.
+- Écris les noms de médicaments en lettres latines (ex. ${vocabList().slice(0, 30).join(', ')}).
+- Écris tous les nombres en chiffres (0-9), même quand ils sont dits en derja ou en lettres : « أربعطاش على تسعة » → « 14/9 », « ثمنية و ثلاثين و نص » → « 38,5 », « treize huit » → « 13/8 », « trente-huit cinq » → « 38,5 ».
+- Va à la ligne à chaque changement de personne et commence par « Médecin : », « Patient : » ou « Accompagnant : ».
+- Ne résume rien, n'ajoute rien, ne corrige pas le sens. Passage incompréhensible : [inaudible].
+Réponds uniquement par la transcription.`;
+  }
+
+  async function geminiOnce(key, wav, onWait){
+    const pref = store.get('anm_gem_model');
+    const models = [...new Set([pref, ...(await geminiModels(key))].filter(Boolean))];
+    const b64 = toBase64(wav);
+    // Transcrire n'a pas besoin de « réfléchir » : on coupe la réflexion (nettement plus rapide). Repli sans ce réglage si le modèle le refuse.
+    const mkBody = think => JSON.stringify({
+      contents:[{ role:'user', parts:[ { inline_data:{ mime_type:'audio/wav', data: b64 } }, { text: geminiPrompt() } ] }],
+      generationConfig: think ? { temperature:0, thinkingConfig:{ thinkingBudget:0 } } : { temperature:0 }
+    });
+    const send = m => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
+      { method:'POST', headers:{ 'content-type':'application/json' }, body: mkBody(!GEM.noThink.has(m)) });
+    const busyCodes = [];
+    for (let pass = 0; pass < 2; pass++) {
+      if (pass === 1) {   // tous les modèles occupés : une seconde chance après une courte attente
+        if (!busyCodes.length) break;
+        if (onWait) onWait();
+        await new Promise(r => setTimeout(r, 6000));
+      }
+      busyCodes.length = 0;
+      for (const m of pass ? models.slice(0, 3) : models) {
+        let r = await send(m);
+        if (r.status === 400 && !GEM.noThink.has(m)) {
+          const t400 = (await r.clone().text()).slice(0, 400);
+          if (/thinking/i.test(t400)) { GEM.noThink.add(m); r = await send(m); }
+        }
+        if (r.ok) {
+          if (pref !== m) store.set('anm_gem_model', m);   // mémoriser le modèle qui fonctionne
+          const d = await r.json();
+          const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+          return parts.map(x => x.text || '').join('').trim();
+        }
+        const txt = (await r.text()).slice(0, 300);
+        if (r.status === 401 || r.status === 403 || /API key not valid|API_KEY_INVALID/i.test(txt))
+          throw new Error('Clé Gemini refusée (' + r.status + ') : vérifiez-la dans Réglages.');
+        if (r.status === 429 || r.status >= 500) { busyCodes.push(r.status); continue; }   // quota ou surcharge : modèle suivant
+        if (r.status === 404 || (r.status === 400 && /not found|not supported|unsupported/i.test(txt))) {   // modèle retiré
+          if (m === pref) store.set('anm_gem_model', '');
+          continue;
+        }
+        throw new Error('Gemini ' + r.status + ' : ' + txt.slice(0, 220));
+      }
+    }
+    if (busyCodes.length && busyCodes.every(c => c === 429))
+      throw new Error("Quota Gemini atteint pour le moment (offre gratuite). Réessayez dans une minute avec « Transcrire l'audio ».");
+    if (busyCodes.length)
+      throw new Error("Gemini est momentanément surchargé (erreur " + busyCodes[busyCodes.length - 1] + "). Réessayez dans une minute avec « Transcrire l'audio ».");
+    throw new Error('Aucun modèle Gemini disponible avec cette clé.');
+  }
+  async function transcribeGemini(blob, hybrid){
+    const out = [];
+    const key = store.get('anm_gem');
+    if (!key) {
+      if (hybrid && draftToTx()) notify("Pas de clé Gemini : l'aperçu en direct a été placé dans la transcription. Ajoutez une clé (gratuite sur aistudio.google.com) dans Réglages, puis « Transcrire l'audio ».", 'err');
+      else { notify('Ajoutez une clé Google Gemini dans Réglages (gratuite sur aistudio.google.com).', 'err'); $('openSettings').click(); }
+      return;
+    }
+    const sid = S.sid;
+    busy(true);
+    els.state.innerHTML = '<span class="spin"></span>Préparation de l\u2019audio…';
+    try {
+      const chunks = await toWavChunks(blob);
+      let fait = 0;
+      const maj = () => { els.state.innerHTML = '<span class="spin"></span>Transcription Gemini' + (chunks.length > 1 ? ` (${fait}/${chunks.length} parties)` : '') + '…'; };
+      maj();
+      const parts = new Array(chunks.length).fill(null);
+      try {
+        await runPool(chunks.map((w, i) => async () => {
+          if (sid !== S.sid) return;
+          parts[i] = await geminiOnce(key, w, () => { els.state.innerHTML = '<span class="spin"></span>Gemini occupé, nouvel essai dans 6 secondes…'; });
+          fait++; maj();
+        }), 3);
+      } finally {
+        for (const t of parts) { if (t === null) break; out.push(t); }   // en cas d'échec : seul le début continu est conservé
+      }
+      if (sid !== S.sid) return;
+      const text = out.filter(Boolean).join('\n').trim();
+      if (!text) throw new Error("Gemini n'a rien transcrit (audio vide ou inaudible).");
+      if (hybrid) { S.draft = ''; draftInterim = ''; renderDraft(); els.draft.hidden = true; }
+      appendLine(text);
+      if (blob === S.blob) S.blobDone = true;
+      els.state.textContent = 'Transcription terminée. Relisez-la, puis résumez.';
+    } catch (e) {
+      if (sid !== S.sid) return;
+      els.state.textContent = 'Transcription impossible. L\u2019audio est conservé : « Transcrire l\u2019audio » pour réessayer.';
+      let msg = /Failed to fetch|NetworkError|Content Security/i.test(String(e)) ?
+        "Appel à Google bloqué dans cette fenêtre. Ouvrez l'application hébergée sur votre site." :
+        /decode|EncodingError/i.test(String(e)) ? 'Format audio non lisible par le navigateur.' :
+        String(e.message || e);
+      const done = out.filter(Boolean);
+      if (done.length) {
+        if (hybrid) { S.draft = ''; draftInterim = ''; renderDraft(); els.draft.hidden = true; }
+        appendLine(done.join('\n') + '\n[… la suite de l\u2019audio n\u2019a pas été transcrite]');
+        msg += ' Le début de la consultation a été transcrit.';
+      }
+      else if (hybrid && draftToTx()) msg += " L'aperçu en direct a été placé dans la transcription en attendant.";
+      notify(msg, 'err');
+    } finally { busy(false); }
+  }
+
+
+  /* ---------- Transcription PENDANT l'enregistrement (Gemini, par segments) ----------
+     Un second enregistreur découpe la consultation en segments d'environ 1 à 2 minutes, coupés au premier silence.
+     Chaque segment est envoyé à Gemini dès qu'il est terminé : à l'arrêt, il ne reste que le dernier segment à
+     transcrire (quelques secondes au lieu de plusieurs minutes). L'enregistrement complet, lui, reste inchangé
+     (sauvegarde locale, réessai, import) et sert de repli si un segment échoue. */
+  const SEG = { on:false, mime:'', items:[], cur:null, quietSince:0, lastDbT:0, active:0, wait:[] };
+  const segMin = () => (+store.get('anm_seg_min') || 60) * 1000;
+  const segMax = () => (+store.get('anm_seg_max') || 110) * 1000;
+  const segWanted = () => (S.engine === 'gemini' || S.engine === 'hybrid') && !!store.get('anm_gem') && !!window.MediaRecorder && !!S.stream;
+  function segSlot(){ return SEG.active < 2 ? (SEG.active++, Promise.resolve()) : new Promise(res => SEG.wait.push(res)); }
+  function segFree(){ const w = SEG.wait.shift(); if (w) w(); else SEG.active = Math.max(0, SEG.active - 1); }
+  async function segText(blob){
+    const key = store.get('anm_gem'), out = [];
+    for (const w of await toWavChunks(blob)) out.push(await geminiOnce(key, w, null));
+    return out.filter(Boolean).join('\n').trim();
+  }
+  async function segRun(item, blob){
+    if (item.sid !== S.sid || blob.size < 3000) return { ok:true, text:'' };   // autre patient, ou segment vide (pause très courte)
+    await segSlot();
+    try { if (item.sid !== S.sid) return { ok:true, text:'' }; return { ok:true, text: await segText(blob) }; }
+    catch (e) { return { ok:false, err:e }; }
+    finally { segFree(); }
+  }
+  function segInfo(){ const n = SEG.items.filter(i => i.res && i.res.ok).length; return n ? ' Gemini transcrit en avance (' + n + ' segment' + (n > 1 ? 's' : '') + ' prêt' + (n > 1 ? 's' : '') + ').' : ''; }
+  function segOpen(){
+    if (!SEG.on) return;
+    try {
+      const rec = new MediaRecorder(S.stream, SEG.mime ? { mimeType:SEG.mime, audioBitsPerSecond:32000 } : undefined);
+      const parts = [], item = { sid:S.sid, n:SEG.items.length, blob:null, res:null, done:null };
+      item.done = new Promise(resolve => {
+        rec.onstop = () => {
+          item.blob = new Blob(parts, { type: rec.mimeType || SEG.mime || 'audio/webm' });
+          segRun(item, item.blob).then(r => { item.res = r; resolve(r); if (S.on && !S.paused) setRecUI(); });
+        };
+        rec.onerror = () => { item.blob = new Blob(parts); resolve({ ok:false, err:new Error('segment') }); };
+      });
+      rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+      rec.start(1000);
+      SEG.items.push(item); SEG.cur = { rec, item, t0:Date.now() };
+    } catch { SEG.on = false; SEG.cur = null; }
+  }
+  function segCloseCur(){   // ferme le segment en cours ; sa transcription part toute seule
+    const c = SEG.cur; SEG.cur = null;
+    if (c && c.rec.state !== 'inactive') { try { c.rec.stop(); } catch {} }
+  }
+  function segBegin(){
+    SEG.items = []; SEG.cur = null; SEG.quietSince = 0;
+    SEG.mime = (S.recorder && S.recorder.mimeType) || '';
+    SEG.on = segWanted() && !!S.recorder;
+    segOpen();
+  }
+  function segTick(){   // appelé chaque 250 ms : coupe au premier silence après 1 min, ou de force après ~2 min
+    if (!SEG.on || !SEG.cur || !S.on || S.paused) return;
+    const now = Date.now(), age = now - SEG.cur.t0;
+    if (age < segMin()) return;
+    const quiet = SEG.quietSince && now - SEG.lastDbT < 1500 && now - SEG.quietSince >= 500;
+    if (quiet || age >= segMax()) { const old = SEG.cur; SEG.cur = null; segOpen(); if (old.rec.state !== 'inactive') { try { old.rec.stop(); } catch {} } }
+  }
+  // Fin de l'enregistrement : on attend les segments restants (en parallèle), puis on assemble. Repli : audio complet.
+  async function finishSegments(blob, hybrid, sid){
+    const items = SEG.items.slice();
+    busy(true);
+    const maj = () => { const n = items.filter(i => i.res).length; els.state.innerHTML = '<span class="spin"></span>Transcription Gemini (' + n + '/' + items.length + ' segment' + (items.length > 1 ? 's' : '') + ')…'; };
+    maj(); items.forEach(i => i.done.then(() => { if (sid === S.sid) maj(); }));
+    let res = await Promise.all(items.map(i => i.done));
+    if (sid !== S.sid) { busy(false); return; }
+    for (let k = 0; k < items.length; k++) {   // une seconde chance pour les segments en échec
+      if (res[k].ok) continue;
+      try { res[k] = { ok:true, text: await segText(items[k].blob) }; } catch (e) { res[k] = { ok:false, err:e }; }
+    }
+    if (sid !== S.sid) { busy(false); return; }
+    if (res.some(r => !r.ok)) { busy(false); return transcribeGemini(blob, hybrid); }   // repli : méthode complète
+    const text = res.map(r => r.text).filter(Boolean).join('\n').trim();
+    try {
+      if (!text) throw new Error("Gemini n'a rien transcrit (audio vide ou inaudible).");
+      if (hybrid) { S.draft = ''; draftInterim = ''; renderDraft(); els.draft.hidden = true; }
+      appendLine(text);
+      if (blob === S.blob) S.blobDone = true;
+      els.state.textContent = 'Transcription terminée. Relisez-la, puis résumez.';
+    } catch (e) {
+      els.state.textContent = 'Transcription impossible. L’audio est conservé : « Transcrire l’audio » pour réessayer.';
+      if (hybrid && draftToTx()) notify(String(e.message || e) + " L'aperçu en direct a été placé dans la transcription en attendant.", 'err');
+      else notify(String(e.message || e), 'err');
+    } finally { busy(false); }
+  }
+
+  /* ---------- Import, nouvelle transcription, effacement ---------- */
+  els.audioFile.onchange = () => {
+    const f = els.audioFile.files[0]; if (!f) return;
+    els.audioFile.value = '';
+    if (!els.consent.checked) { notify("Confirmez d'abord le consentement du patient.", 'err'); return; }
+    if (S.on) { notify("Terminez d'abord l'enregistrement en cours.", 'err'); return; }
+    ensureSession();
+    S.blob = f; S.blobDone = false; els.saveAudio.hidden = true; refreshRetry();
+    els.engine.value === 'whisper' ? transcribeWhisper(f, f.name) : transcribeGemini(f, false);
+  };
+  els.retryTx.onclick = () => {
+    if (!S.blob || S.busy || S.on) return;
+    if (S.blobDone && !confirm('Cet audio a déjà été transcrit. Ajouter une nouvelle transcription à la suite ?')) return;
+    clearNotice();
+    els.engine.value === 'whisper' ? transcribeWhisper(S.blob, S.blob.name) : transcribeGemini(S.blob, false);
+  };
+  $('clearTx').onclick = () => {
+    if (!els.tx.value || confirm('Effacer la transcription ?')) { els.tx.value = ''; els.interim.textContent = ''; if (S.sessId) saveSoon(); }
+  };
+  els.saveAudio.onclick = () => S.blob && saveFile('consultation-' + stamp() + '.' + extFor(S.blob.type), S.blob);
+
+  /* ---------- Résumé ---------- */
+  const REPLIQUES_SCHEMA = " \"repliques\": [ { \"locuteur\": \"Médecin|Patient|Accompagnant\", \"original\": \"texte corrigé\", \"fr\": \"traduction française si l'original n'est pas en français, sinon vide\" } ]";
+  function patientLine(){
+    const p = [$('pName').value.trim(), $('pAge').value.trim() && ($('pAge').value.trim() + ' ans'), $('pSex').value].filter(Boolean);
+    return p.length ? p.join(', ') : 'non précisé';
+  }
+
+  /* ---------- Dossier transmis par Cabinet ---------- */
+  const EMPTYISH = /^(ras|r\.a\.s\.?|—|-|–|néant|aucun(e)?( connue?s?)?|pas d['’]antécédents?|non)$/i;
+  function cleanDossier(x){
+    if (!x || typeof x !== 'object') return null;
+    const str = (v, n) => { const t = typeof v === 'string' ? v.trim() : ''; return EMPTYISH.test(t) ? '' : t.slice(0, n); };
+    const cons = (Array.isArray(x.consultations) ? x.consultations : []).filter(c => c && typeof c === 'object').slice(0, 3).map(c => ({
+      date:str(c.date, 20), motif:str(c.motif, 80), diag:str(c.diag, 200), traitement:str(c.traitement, 400),
+      notes:str(c.notes, 500), constantes:str(c.constantes, 160)
+    }));
+    return { antecedents:str(x.antecedents, 1500), allergies:str(x.allergies, 600), fdr:str(x.fdr, 600),
+             traitements:str(x.traitements, 1500), consultations:cons };
+  }
+  const dossierFilled = D => !!(D && (D.antecedents || D.allergies || D.fdr || D.traitements || D.consultations.length));
+  const dossierActif = () => !!(bridge.embedded && dossierFilled(bridge.dossier) && $('useDossier').checked);
+  function dossierMeds(){   // traitements chroniques du patient : prioritaires pour corriger les noms de médicaments
+    const D = bridge.dossier;
+    if (!D || !D.traitements) return [];
+    return D.traitements.split(/[\n,;+]+/).map(x => x.replace(/\s+\d.*$/, '').replace(/[()]/g, '').trim()).filter(x => x.length > 2).slice(0, 20);
+  }
+  function dossierText(D){
+    const L = [];
+    L.push('- Antécédents : ' + (D.antecedents || 'aucun enregistré'));
+    if (D.fdr) L.push('- Facteurs de risque : ' + D.fdr);
+    L.push('- Allergies connues : ' + (D.allergies || 'aucune enregistrée'));
+    L.push('- Traitements chroniques : ' + (D.traitements ? D.traitements.replace(/\s*\n+\s*/g, ' ; ') : 'aucun enregistré'));
+    if (D.consultations.length) {
+      L.push('- Consultations précédentes, de la plus récente à la plus ancienne :');
+      D.consultations.forEach(c => L.push('  · ' + [c.date, c.motif, c.diag && ('diagnostic : ' + c.diag),
+        c.traitement && ('traitement : ' + c.traitement.replace(/\s*\n+\s*/g, ' ; ')), c.constantes,
+        c.notes && ('notes : ' + c.notes.replace(/\s*\n+\s*/g, ' '))].filter(Boolean).join(' — ')));
+    }
+    return L.join('\n');
+  }
+  const short = (t, n) => { t = String(t || '').replace(/\s*\n+\s*/g, ', '); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; };
+  function renderDossierBar(){
+    const bar = $('dossierBar'), D = bridge.dossier;
+    if (!bridge.embedded || !D) { bar.hidden = true; return; }
+    bar.hidden = false;
+    if (!dossierFilled(D)) {
+      $('useDossier').disabled = true;
+      $('dossierSum').textContent = 'Dossier vide dans Cabinet : le résumé est fait sans comparaison.';
+      $('dossierDl').innerHTML = '';
+      return;
+    }
+    $('useDossier').disabled = false;
+    const nT = D.traitements ? D.traitements.split(/[\n,;]+/).filter(x => x.trim()).length : 0, nC = D.consultations.length;
+    $('dossierSum').textContent = [
+      D.antecedents ? 'Antécédents : ' + short(D.antecedents, 60) : 'aucun antécédent noté',
+      nT ? nT + (nT > 1 ? ' traitements chroniques' : ' traitement chronique') : 'aucun traitement chronique',
+      D.allergies ? 'Allergies : ' + short(D.allergies, 40) : 'aucune allergie notée',
+      nC ? nC + (nC > 1 ? ' consultations précédentes' : ' consultation précédente') : ''
+    ].filter(Boolean).join(' ; ') + '.';
+    const row = (k, v) => v ? `<dt>${k}</dt><dd dir="auto">${esc(v)}</dd>` : '';
+    $('dossierDl').innerHTML = row('Antécédents', D.antecedents) + row('Facteurs de risque', D.fdr) + row('Allergies', D.allergies) +
+      row('Traitements chroniques', D.traitements) +
+      D.consultations.map(c => row('Consultation ' + (c.date || ''), [c.motif, c.diag, c.traitement && ('Traitement : ' + short(c.traitement, 160))].filter(Boolean).join(' — '))).join('');
+    bar.classList.toggle('off', !$('useDossier').checked);
+  }
+  $('useDossier').checked = store.get('anm_nodossier') !== '1';
+  $('useDossier').onchange = () => { store.set('anm_nodossier', $('useDossier').checked ? '' : '1'); renderDossierBar(); };
+
+  function buildPrompt(t, o = {}){
+    const D = dossierActif() ? bridge.dossier : null;
+    return `Tu es un assistant de documentation clinique pour un médecin généraliste en Tunisie.
+Voici la transcription brute (reconnaissance vocale, donc imparfaite) d'une consultation entre le médecin et son patient. Elle peut mélanger derja tunisienne (en lettres arabes ou latines), arabe standard et français, sans indication de qui parle.
+
+Patient : ${patientLine()}
+${D ? `
+Dossier du patient dans le logiciel du cabinet (déjà connu du médecin ; ce n'est PAS la conversation) :
+${dossierText(D)}
+` : ''}
+Ta tâche :
+1. Attribuer chaque réplique au bon locuteur (vérifie les étiquettes « Médecin : / Patient : » si présentes) (Médecin, Patient ou Accompagnant) d'après le sens, et corriger les erreurs évidentes de reconnaissance.
+2. Traduire en français médical les termes du patient. La derja tunisienne est souvent écrite à l'oreille : fie-toi au sens, pas à l'orthographe. Négation « ما...ش » (ex. « ما نجمش » = je ne peux pas, « ما نحسش » = je ne sens pas). Repères derja (symptômes) : يوجعني / يوجع / وجيعة / يحرقني = douleur ; سخانة / سخون / حمّى = fièvre ; كحة / سعلة = toux ; بلغم / قريوة = expectoration ; دم مع الكحة = hémoptysie ; دوخة / دايخ / راسي يدور = vertiges ; إغماء / غمى عليا / طحت = syncope ; قلبي يضرب / يدق / يرفرف / خفقان = palpitations ; نفسي مقطوع / ضيقة نفس / ما نجمش نتنفس / نهجان = dyspnée ; صفير في الصدر = sibilants ; صدري يحرق / حرقة / حموضة = pyrosis / brûlure rétrosternale ; غصة / ما يهبطش الماكلة = dysphagie ; كرشي / معدتي / بطني = abdomen / estomac ; لعبان / غثيان / نحب نرجع = nausées ; نرجع / نقلع / تقياء = vomissements ; كرشي تجري / إسهال / جريان = diarrhée ; مكبوس / قبض / ما نمشيش لبيت الراحة = constipation ; كرشي منفوخة / انتفاخ / غازات = ballonnement ; دم في الخلا / برازي أسود = rectorragie / méléna ; ما عنديش شهية / ما نحبش ناكل = anorexie ; عطش برشة = polydipsie ; نبول برشة / نقوم بالليل نبول = polyurie / nycturie ; حرقان في البول / زربة في البول = brûlures mictionnelles ; دم في البول = hématurie ; راسي يوجعني / صداع = céphalées ; طنين في وذني = acouphènes ; ما نسمعش مليح = hypoacousie ; ضبابية / ما نشوفش مليح = troubles visuels ; تنمّل / خدر / نمل في... = paresthésies ; رعشة / قشعريرة = frissons / tremblements ; عرق / تعريق برشة = sueurs profuses ; حكّة / يحكني = prurit ; طفح / حبوب / بقع في الجلد = éruption cutanée ; ورم / نفخة في... = œdème / tuméfaction ; مفاصلي توجعني / تيبّس = arthralgies / raideur ; ظهري يوجعني = lombalgies / dorsalgies ; نحس روحي ضعيف / عيان / ما عنديش قوة / تعب = asthénie ; نعاس / ما نرقدش / سهر = somnolence / insomnie ; نقصت في الميزان = amaigrissement ; زدت في الميزان = prise de poids ; قلق / خايف / مهموم = anxiété ; مكتئب / حزين / ما عنديش نفس = humeur dépressive. Antécédents fréquents : الضغط / طونسيون / التنسيون = HTA ; السكر / مرض السكري = diabète ; الربو / أزمة = asthme ; الكوليسترول / الشحم في الدم = dyslipidémie ; الغدّة / التيرويد = thyroïde ; القلب = cardiopathie ; الروماتيزم = rhumatisme ; الحساسية = allergie ; عملية / خدمة في... = antécédent chirurgical ; حامل = grossesse. Durée : اليوم = aujourd'hui ; البارح = hier ; من X أيّام / جمعة / شهر = depuis X jours / une semaine / un mois ; قبيلة = récemment ; ديما = en permanence ; ساعات = par intermittence.
+3. Corriger les noms de médicaments déformés par la reconnaissance vocale, qui les découpe souvent en mots français (ex. « l'augment de A » ou « augmente un » = Augmentin ; « dolly prane » = Doliprane ; « vole Tarène » = Voltarène). Rapproche chaque déformation, à l'oreille, du nom le plus plausible ${D && dossierMeds().length ? 'd\'abord parmi les traitements chroniques du patient (' + dossierMeds().join(', ') + '), puis ' : ''}parmi cette liste, puis parmi les spécialités commercialisées en Tunisie : ${vocabList().join(', ')}. Si tu n'es pas sûr, écris le nom proposé suivi de « (?) ». Applique ces corrections partout, y compris dans "repliques".
+4. Corriger de la même façon les termes médicaux déformés (ex. « un rythme de la gorge » = érythème pharyngé ; « rales branchées » = râles bronchiques ; « actissoufre » = Actisoufre). Ignore les phrases manifestement absurdes ou répétées, qui sont des artefacts de la reconnaissance vocale.
+5. Si la transcription contient « [Passe arabe] » et « [Passe française] », c'est LE MÊME enregistrement transcrit deux fois. Fusionne-les en une seule conversation, sans rien compter en double : la passe arabe est fiable pour ce qui est dit en derja ; la passe française l'est pour les phrases en français, les termes médicaux et les noms de médicaments. Quand la passe française contient une phrase étrange, c'est souvent une mauvaise traduction de la derja : fie-toi alors à la passe arabe.
+6. Le médecin peut dicter son examen et sa prescription : range-les dans "examen" et "conduite", pas dans les symptômes. Les constantes qu'il annonce (tension, température, pouls, poids, glycémie, SpO2) vont TOUJOURS dans "constantes", même dictées au milieu de l'examen ; tu peux aussi les citer dans "examen".
+7. Extraire UNIQUEMENT ce qui est dit dans la conversation. N'invente rien. Ne pose pas de diagnostic toi-même : "diagnostic" contient seulement le diagnostic que le médecin énonce explicitement, sinon il reste vide. Si une information manque, laisse la chaîne vide.
+8. "constantes" : uniquement les mesures prises pendant la consultation, souvent dictées par le médecin. Chiffres seuls, sans unité. Tension en mmHg sous la forme « 140/90 » : en Tunisie elle est souvent dite en cmHg (« 14/9 », « 14 sur 9 », « 13-8 ») : multiplie alors par 10. Température en °C (« 38,5 » → « 38.5 »), pouls en battements par minute, poids en kg, taille en cm, glycémie capillaire en g/L (« 1,20 » → « 1.20 » ; « 120 » mg/dl → « 1.20 »), SpO2 en %. Les nombres peuvent être dits en derja, en lettres ou en chiffres arabes orientaux : convertis-les (« الطونسيون ثلطاش و ثمنية », « tension treize huit », « TA 13 8 » → « 130/80 » ; « ثمنية و ثلاثين و نص », « trente-huit et demi », « 38°5 » → « 38.5 » ; « تسعة و ثلاثين » → « 39 » ; ١٤ = 14). Une tension ou une température annoncée par le médecin pendant la consultation, même sans unité, est une constante. Seule une mesure faite par le patient avant la consultation (chez lui, hier, à la pharmacie) va dans "histoire" au lieu de "constantes".${D ? `
+9. Compare la conversation au dossier :
+ - "discordances" : contradictions réelles entre ce qui est dit et le dossier (allergie niée alors qu'elle est au dossier, traitement chronique arrêté, modifié ou mal pris, antécédent contesté, dose différente…). Une entrée par discordance ; tableau vide si tout concorde. "importance" vaut "haute" quand la sécurité du patient est en jeu (allergie, anticoagulant, insuline…).
+ - "dossier_a_completer" : éléments dits pendant la consultation et absents du dossier. Un synonyme compte comme présent (HTA = hypertension artérielle ; Glucophage = metformine). Uniquement des éléments positifs, jamais « pas d'allergie ».
+ - "evolution" : ce que la conversation apprend sur l'évolution depuis la dernière consultation (problème guéri ou persistant, traitement efficace, mal toléré ou non pris), sinon vide.
+ Ne recopie jamais le dossier dans "antecedents", "traitements_en_cours" ou "allergies" : ces listes ne contiennent que ce qui est dit pendant la consultation.` : ''}${o.compact ? '\nLa consultation est longue : laisse "repliques" vide (tableau vide) et consacre toute la réponse au résumé.' : ''}
+
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour ni balises Markdown, de cette forme :
+{
+ "motif": "motif de consultation en une phrase",
+ "histoire": "histoire de la maladie, 2 à 5 phrases en français médical",
+ "symptomes": [ { "symptome": "terme médical français", "terme_patient": "mots exacts du patient", "localisation": "", "debut": "", "duree": "", "intensite": "", "caractere": "", "facteurs": "aggravants / soulageants", "signes_associes": "", "evolution": "" } ],
+ "signes_negatifs": ["symptômes que le patient nie"],
+ "antecedents": [], "traitements_en_cours": [], "allergies": [], "contexte": ["mode de vie, profession, tabac, grossesse… si mentionné"],
+ "drapeaux_rouges": ["signes d'alarme réellement évoqués dans la conversation"],
+ "a_preciser": ["questions d'anamnèse importantes non encore posées, au maximum 5"],
+ "examen": ["constatations d'examen dictées par le médecin"],
+ "constantes": { "ta": "", "pouls": "", "temperature": "", "poids": "", "taille": "", "glycemie": "", "spo2": "" },
+ "diagnostic": "diagnostic énoncé par le médecin, sinon vide",
+ "conduite": ["prescriptions, examens demandés, conseils donnés"],${D ? `
+ "evolution": "",
+ "discordances": [ { "sujet": "allergie, traitement, antécédent…", "dossier": "ce qu'indique le dossier", "consultation": "ce qui est dit pendant la consultation", "importance": "haute|moyenne|faible" } ],
+ "dossier_a_completer": { "antecedents": [], "allergies": [], "traitements": [], "facteurs_risque": [] },` : ''}
+ "synthese": "résumé de 3 à 4 phrases prêt à coller dans le dossier",
+${o.compact ? ' "repliques": []' : REPLIQUES_SCHEMA}
+}
+
+Transcription :
+"""
+${t}
+"""`;
+  }
+
+  function parseJSON(s){
+    if (s && typeof s === 'object') return s;
+    s = String(s).replace(/```json|```/g,'').trim();
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    return JSON.parse(a >= 0 ? s.slice(a, b+1) : s);
+  }
+
+  /* Réponse coupée par la limite de longueur : on garde tout ce qui est complet (les répliques viennent en dernier) */
+  function repairJSON(s){
+    s = String(s || '').replace(/```json|```/g, '');
+    const a = s.indexOf('{'); if (a < 0) return null;
+    s = s.slice(a);
+    const stack = [], cuts = []; let inStr = false, escp = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (inStr) { if (escp) escp = false; else if (c === '\\') escp = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === '{' || c === '[') stack.push(c);
+      else if (c === '}' || c === ']') { stack.pop(); cuts.push([i + 1, stack.slice()]); }
+    }
+    for (let k = cuts.length - 1, tries = 0; k >= 0 && tries < 600; k--, tries++) {
+      const [pos, st] = cuts[k];
+      const close = st.slice().reverse().map(x => x === '{' ? '}' : ']').join('');
+      try { const o = JSON.parse(s.slice(0, pos) + close); if (o && typeof o === 'object' && !Array.isArray(o)) return o; } catch {}
+    }
+    return null;
+  }
+
+  let ctl = null;
+  async function callLLM(prompt){
+    if (sampleFn) {
+      ctl = new AbortController();
+      return { data: await sampleFn.json(prompt, { modelTier:'complex', signal:ctl.signal, cache:false }) };
+    }
+    const anth = store.get('anm_anth'), groq = store.get('anm_groq');
+    if (anth) {
+      // Claude : modèle récent d'abord, l'ancien si le compte n'y a pas accès ; Groq en secours si Claude échoue
+      let errClaude = null;
+      for (const model of ['claude-sonnet-5-5', 'claude-sonnet-4-6']) {
+        let r;
+        try {
+          r = await fetch('https://api.anthropic.com/v1/messages', {
+            method:'POST',
+            headers:{ 'content-type':'application/json', 'x-api-key':anth, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+            body: JSON.stringify({ model, max_tokens:16000, messages:[{ role:'user', content:prompt }] })
+          });
+        } catch (e) { errClaude = new Error('Claude injoignable : ' + e.message); break; }
+        if (r.ok) {
+          const d = await r.json();
+          return { raw: d.content.filter(c => c.type === 'text').map(c => c.text).join('\n'), cut: d.stop_reason === 'max_tokens', moteur: 'Claude' };
+        }
+        const body = await r.text();
+        errClaude = new Error('Claude ' + r.status + ' : ' + (r.status === 401 ? 'clé refusée' : /credit|billing/i.test(body) ? 'crédit Anthropic épuisé' : body.slice(0,200)));
+        if (!(r.status === 404 || /not_found|model/i.test(body) && r.status === 400)) break;
+      }
+      if (!groq) throw errClaude;
+      console.warn('[Anamnèse] ' + errClaude.message + ' — résumé fait par Groq');
+      try { notify(errClaude.message + ' — résumé fait par Groq.', 'warn'); } catch (e) {}
+    }
+    if (groq) {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method:'POST', headers:{ 'content-type':'application/json', Authorization:'Bearer ' + groq },
+        body: JSON.stringify({ model:'openai/gpt-oss-120b', temperature:0.2, reasoning_effort:'medium', max_completion_tokens:32000, response_format:{ type:'json_object' }, messages:[{ role:'user', content:prompt }] })
+      });
+      if (!r.ok) {
+        const body = await r.text();
+        const err = new Error('Groq ' + r.status + ' : ' + body.slice(0,200));
+        if (/json_validate_failed|max_completion_tokens|length/i.test(body)) err.code = 'cut';
+        throw err;
+      }
+      const d = await r.json();
+      return { raw: d.choices[0].message.content, cut: d.choices[0].finish_reason === 'length' };
+    }
+    const e = new Error('no_engine'); e.code = 'no_engine'; throw e;
+  }
+  function readResult(r){
+    if (r && r.data && typeof r.data === 'object') return { data:r.data, partial:false };
+    try { const d = parseJSON(r.raw); if (d && typeof d === 'object') return { data:d, partial:false }; } catch {}
+    const d = repairJSON(r && r.raw);
+    return d ? { data:d, partial:true } : null;
+  }
+  async function summarize(t){
+    if (t.length <= 24000) {
+      let res = null;
+      try { res = readResult(await callLLM(buildPrompt(t))); }
+      catch (e) { if (e.code !== 'cut') throw e; }
+      // Réponse coupée : acceptée seulement si elle s'arrête dans les répliques (la synthèse est alors complète)
+      if (res && (res.partial ? 'synthese' in res.data : (res.data.synthese || res.data.motif))) return res;
+    }
+    // Consultation très longue ou réponse coupée : nouvelle analyse sans la liste des répliques
+    els.summary.innerHTML = '<div class="empty"><span class="spin"></span>Consultation longue : analyse condensée en cours…</div>';
+    const res = readResult(await callLLM(buildPrompt(t, { compact:true })));
+    if (!res) throw new Error('réponse illisible (JSON invalide). Réessayez.');
+    res.compact = true;
+    return res;
+  }
+
+  els.analyze.onclick = async () => {
+    clearNotice();
+    const t = els.tx.value.trim();
+    if (t.length < 20) { notify('La transcription est trop courte pour être résumée.', 'err'); return; }
+    if (editing && !confirm('Vos modifications du résumé seront perdues. Relancer l\u2019analyse ?')) return;
+    els.analyze.disabled = true; els.stopAnalyze.hidden = !sampleFn;
+    els.summary.innerHTML = '<div class="empty"><span class="spin"></span>Analyse de la conversation… (10 à 60 secondes)</div>';
+    els.actions.hidden = true; $('ins').hidden = true; editing = false;
+    const sid = S.sid;
+    try {
+      const res = await summarize(t);
+      if (sid !== S.sid) return;
+      last = normalizeResult(res.data, t); S.kept = false;
+      render(last);
+      sessPatch(ensureSession(), Object.assign({ tx:els.tx.value, summary:last, kept:false }, patientInfo()));
+      if (res.compact) notify('Consultation longue : résumé complet, sans la conversation réplique par réplique.', 'info');
+      else if (res.partial) notify('Consultation longue : la conversation attribuée est incomplète, le résumé est complet.', 'info');
+    } catch (e) {
+      if (sid !== S.sid) return;
+      const code = e && e.code;
+      const msg = code === 'no_engine' ? "Aucun moteur de résumé : ajoutez une clé Groq (gratuite) ou Claude dans Réglages." :
+        code === 'not_granted' ? "Le résumé par Claude n'a pas été autorisé." :
+        code === 'rate_limited' ? 'Trop de demandes rapprochées. Réessayez dans un moment.' :
+        code === 'cancelled' ? 'Analyse arrêtée.' :
+        /Failed to fetch|NetworkError/i.test(String(e)) ? "L'appel API est bloqué dans cette fenêtre : utilisez la version hébergée." :
+        'Analyse impossible : ' + ((e && e.message) || e);
+      emptySummary('<strong>Pas de résumé</strong>La transcription est conservée : vous pouvez relancer l\u2019analyse.');
+      notify(msg, 'err');
+    } finally {
+      els.analyze.disabled = false; els.stopAnalyze.hidden = true; ctl = null;
+    }
+  };
+  els.stopAnalyze.onclick = () => ctl && ctl.abort();
+
+  /* ---------- Rendu ---------- */
+  function emptySummary(html){
+    els.summary.innerHTML = '<div class="empty">' + (html || '<strong>Aucun résumé pour l\u2019instant</strong>Enregistrez ou collez la conversation, puis lancez « Résumer les symptômes ».') + '</div>';
+    els.actions.hidden = true; $('ins').hidden = true; editing = false;
+  }
+  const chips = a => arr(a).length ? '<div class="chips">' + arr(a).map(x => `<span class="chip" dir="auto">${esc(x)}</span>`).join('') + '</div>' : '<div class="small">Non mentionné</div>';
+
+  const VITALS = [['ta','TA','mmHg'],['pouls','Pouls','bpm'],['temperature','Temp.','°C'],['poids','Poids','kg'],['taille','Taille','cm'],['glycemie','Glycémie','g/L'],['spo2','SpO2','%']];
+  const SYM_LABELS = [['localisation','Siège'],['debut','Début'],['duree','Durée'],['intensite','Intensité'],['caractere','Caractère'],['facteurs','Facteurs'],['signes_associes','Associés'],['evolution','Évolution']];
+  const DOSSIER_KEYS = [['antecedents','Antécédents'],['allergies','Allergies'],['traitements','Traitements chroniques'],['facteurs_risque','Facteurs de risque']];
+  const NEG = /^(aucun|aucune|pas d|pas de|ras|néant|nie |nié|non\b|jamais)/i;
+  const txt = x => x == null ? '' : typeof x === 'object' ? Object.values(x).filter(v => v != null && v !== '').join(' ') : String(x).trim();
+  function vitalsOf(d){
+    const c = (d && d.constantes && typeof d.constantes === 'object') ? d.constantes : {};
+    return VITALS.map(([k, l, u]) => [k, l, u, txt(c[k])]).filter(x => x[3]);
+  }
+  function discOf(d){
+    return (Array.isArray(d && d.discordances) ? d.discordances : []).map(x => typeof x === 'string'
+      ? { sujet:x.trim(), dossier:'', consultation:'', importance:'' }
+      : (x && typeof x === 'object' ? { sujet:txt(x.sujet), dossier:txt(x.dossier), consultation:txt(x.consultation), importance:txt(x.importance) } : null))
+      .filter(x => x && (x.sujet || x.dossier || x.consultation));
+  }
+  // Éléments à ajouter à la fiche du patient : comparaison faite par l'IA, sinon tout ce qui a été évoqué
+  function dossierAdds(d){
+    const g = d && d.dossier_a_completer && typeof d.dossier_a_completer === 'object' ? d.dossier_a_completer : null;
+    const src = g ? g : { antecedents:d.antecedents, allergies:d.allergies, traitements:d.traitements_en_cours, facteurs_risque:[] };
+    const out = {};
+    DOSSIER_KEYS.forEach(([k]) => { out[k] = arr(src[k]).map(txt).filter(x => x && !NEG.test(x)); });
+    return out;
+  }
+  const addsCount = a => DOSSIER_KEYS.reduce((n, [k]) => n + a[k].length, 0);
+  // Constantes : « 14/9 » (cmHg) → 140/90, virgule décimale, unités retirées. Même règle que Cabinet.
+  function numPrep(x){
+    return String(x == null ? '' : x).trim()
+      .replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)))
+      .replace(/٫/g, '.').replace(/(\d)\s*°\s*(\d)/g, '$1.$2')
+      .replace(/(\d+)\s*(?:et\s+demie?|و\s*نصف?)(?!\p{L})/giu, '$1.5');
+  }
+  function normConst(k, raw){
+    const t = numPrep(raw).replace(/,/g, '.');
+    if (!t) return '';
+    if (k === 'ta') {
+      const m = t.match(/(\d{1,3}(?:\.\d)?)\s*(?:\/|-|sur|\s)\s*(\d{1,3}(?:\.\d)?)/i);
+      if (!m) return '';
+      let sy = parseFloat(m[1]), di = parseFloat(m[2]);
+      if (sy < 30) sy *= 10;
+      if (di < 20) di *= 10;
+      sy = Math.round(sy); di = Math.round(di);
+      return (sy >= 60 && sy <= 280 && di >= 30 && di <= 160 && di < sy) ? sy + '/' + di : '';
+    }
+    const m = t.match(/\d+(?:\.\d+)?/);
+    if (!m) return '';
+    let v = parseFloat(m[0]);
+    const f = (x, dec) => String(Math.round(x * Math.pow(10, dec)) / Math.pow(10, dec));
+    switch (k) {
+      case 'pouls':       return v >= 20 && v <= 250 ? f(v, 0) : '';
+      case 'temperature': return v >= 30 && v <= 43.5 ? f(v, 1) : '';
+      case 'poids':       return v >= 1 && v <= 350 ? f(v, 1) : '';
+      case 'taille':      if (v > 0.4 && v < 2.5) v *= 100; return v >= 30 && v <= 230 ? f(v, 0) : '';
+      case 'glycemie':    if (v > 20) v /= 100; return v >= 0.2 && v <= 8 ? f(v, 2) : '';
+      case 'spo2':        return v >= 50 && v <= 100 ? f(v, 0) : '';
+    }
+    return '';
+  }
+  /* Nombres dits en lettres (français ou derja) → chiffres : « treize huit » → 13 8, « ثمنية و ثلاثين و نص » → 38.5 */
+  const NUMW = { 'zero':0,'zéro':0,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,'onze':11,'douze':12,
+    'treize':13,'quatorze':14,'quinze':15,'seize':16,'vingt':20,'vingts':20,'trente':30,'quarante':40,'cinquante':50,'soixante':60,'cent':100,'cents':100,
+    'واحد':1,'وحدة':1,'زوز':2,'اثنين':2,'ثنين':2,'ثلاثة':3,'تلاثة':3,'ثلاثه':3,'تلاثه':3,'اربعة':4,'أربعة':4,'ربعة':4,'اربعه':4,'خمسة':5,'خمسه':5,
+    'ستة':6,'سته':6,'سبعة':7,'سبعه':7,'ثمنية':8,'ثمانية':8,'تمنية':8,'ثمنيه':8,'تسعة':9,'تسعه':9,'عشرة':10,'عشره':10,'احداش':11,'حداش':11,
+    'اثناش':12,'ثناش':12,'طناش':12,'ثلطاش':13,'تلطاش':13,'ثلاطاش':13,'اربعطاش':14,'أربعطاش':14,'ربعطاش':14,'خمسطاش':15,'سطاش':16,'ستاش':16,
+    'سبعطاش':17,'ثمنطاش':18,'تمنطاش':18,'تسعطاش':19,'عشرين':20,'ثلاثين':30,'تلاثين':30,'اربعين':40,'أربعين':40,'خمسين':50,'ستين':60,
+    'سبعين':70,'ثمانين':80,'تمانين':80,'تسعين':90,'مية':100,'ميا':100,'مائة':100,'مئة':100 };
+  function wordVal(p, cont){
+    const w = p.toLowerCase();
+    if (w === 'un' || w === 'une') return cont ? { v:1 } : null;          // article, sauf dans « vingt et un »
+    if (cont && (w === 'demi' || w === 'demie' || p === 'نص' || p === 'نصف')) return { half:true };
+    if (cont && (p === 'ونص' || p === 'ونصف')) return { half:true, conn:true };
+    if (NUMW[w] != null) return { v:NUMW[w] };
+    if (/^و./.test(p) && NUMW[p.slice(1)] != null) return { v:NUMW[p.slice(1)], conn:true };
+    return null;
+  }
+  function composeNums(run){
+    const nums = []; let cur = null;
+    for (const it of run) {
+      if (it.half) { if (cur != null) cur += 0.5; continue; }
+      const v = it.v;
+      if (cur == null) { cur = v; continue; }
+      const t = cur % 100;
+      if (v === 100 && cur > 0 && cur < 10) cur *= 100;                                  // deux cents
+      else if (cur === 4 && v === 20) cur = 80;                                            // quatre-vingt
+      else if (cur >= 100 && t === 0 && v < 100) cur += v;                                 // cent quarante
+      else if (t >= 20 && t % 10 === 0 && v > 0 && v < 10) cur += v;                       // trente-huit
+      else if ((t === 60 || t === 80) && v >= 10 && v < 20) cur += v;                      // soixante-douze, quatre-vingt-seize
+      else if (cur > 0 && cur < 10 && v >= 20 && v < 100 && v % 10 === 0 && it.conn) cur += v;   // ثمنية و ثلاثين
+      else { nums.push(cur); cur = v; }
+    }
+    if (cur != null) nums.push(cur);
+    return nums.map(String);
+  }
+  function wordsToDigits(text){
+    const parts = numPrep(text).match(/\p{L}+|\d+(?:[.,]\d+)?|[^\p{L}\d]+/gu) || [];
+    const out = [];
+    let i = 0;
+    while (i < parts.length) {
+      const first = wordVal(parts[i], false);
+      if (!first || first.half) { out.push(parts[i]); i++; continue; }
+      const run = [first];
+      let j = i + 1;
+      for (;;) {
+        let k = j, conn = false;
+        if (k < parts.length && /^[\s-]+$/.test(parts[k])) k++;
+        if (k < parts.length && /^(et|و)$/i.test(parts[k])) { conn = true; k++; if (k < parts.length && /^[\s-]+$/.test(parts[k])) k++; }
+        if (k >= parts.length) break;
+        const nv = wordVal(parts[k], true);
+        if (!nv) break;
+        run.push(Object.assign({}, nv, { conn: conn || !!nv.conn }));
+        j = k + 1;
+      }
+      out.push(composeNums(run).join(' '));
+      i = j;
+    }
+    return numPrep(out.join(''));
+  }
+  const VPAT = {
+    ta:          /(?:tension(?:\s+art[ée]rielle)?|tansion|pression\s+art[ée]rielle|(?<!\p{L})t\.?a\.?(?!\p{L})|(?<!\p{L})pa(?!\p{L})|طونسيون|طنسيون|ضغط)[^\d\n]{0,25}?(\d{1,3}(?:[.,]\d)?)\s*(?:\/|sur|على|par|-|et|و|,|\s)\s*(\d{1,3}(?:[.,]\d)?)/giu,
+    temperature: /(?:temp[ée]rature|(?<!\p{L})temp(?!\p{L})|t\s*°|fi[èe]vre\s+(?:à|a)|سخانة|سخانه|حرارة|حراره)[^\d\n]{0,20}?(\d{2}(?:[.,]\d)?)(?:\s+(\d)(?![\d.,]))?/giu,
+    pouls:       /(?:pouls|(?<!\p{L})fc(?!\p{L})|fr[ée]quence\s+cardiaque|نبض)[^\d\n]{0,15}?(\d{2,3})(?!\d|[.,]\d)/giu,
+    spo2:        /(?:spo2|sp\s*o\s*2|saturation|(?<!\p{L})sat(?!\p{L})|اكسجين|أكسجين|الأكسيجين)[^\d\n]{0,15}?(\d{2,3})(?!\d|[.,]\d)/giu,
+    poids:       /(?:poids|(?<!\p{L})p[eè]se(?!\p{L}))[^\d\n]{0,12}?(\d{1,3}(?:[.,]\d)?)/giu,
+    glycemie:    /(?:glyc[ée]mie|dextro|glucotest)[^\d\n]{0,15}?(\d{1,3}(?:[.,]\d{1,2})?)/giu
+  };
+  // Mesure faite avant la consultation, ou variation de poids : ce n'est pas une constante du jour
+  const NOT_TODAY = /hier|avant[- ]hier|semaine|chez (moi|lui|elle|vous)|(?:à|a) la maison|pharmacie|ce matin|البارح|امبارح|الدار|الفرمسيان|الصيدلية|قست|قيست|قاستلي|perdu|maigri|grossi|pris \d|نقصت|زدت/i;
+  function scanVitals(text, transcript){
+    let lines = String(text || '').split('\n');
+    if (transcript && lines.some(l => /^\s*(médecin|medecin|docteur|patient|accompagnant)\s*:/i.test(l))) {
+      let who = '';
+      lines = lines.filter(l => { const m = l.match(/^\s*(médecin|medecin|docteur|patient|accompagnant)\s*:/i); if (m) who = m[1].toLowerCase(); return /^(m[ée]decin|docteur)$/.test(who); });
+    }
+    const t = wordsToDigits(lines.join('\n')), found = {};
+    for (const [k, re] of Object.entries(VPAT)) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(t))) {
+        const a = t.lastIndexOf('\n', m.index), b0 = t.slice(0, m.index).search(/[.!?؟][^.!?؟]*$/);
+        const start = Math.max(a, b0), endM = t.slice(m.index + m[0].length).search(/[.!?؟\n]/);
+        const end = endM < 0 ? t.length : m.index + m[0].length + endM;
+        const sentence = t.slice(start + 1, end);
+        if (NOT_TODAY.test(sentence) || /[?؟]/.test(t.charAt(end))) continue;   // question ou mesure d'avant la consultation
+        const raw = k === 'ta' ? m[1] + '/' + m[2] : k === 'temperature' && m[2] ? m[1] + '.' + m[2] : m[1];
+        const v = normConst(k, raw);
+        if (v) found[k] = v;   // la dernière mesure annoncée l'emporte
+      }
+    }
+    return found;
+  }
+  function normalizeResult(d, transcript){
+    if (!d || typeof d !== 'object') return d;
+    const c = {};
+    if (d.constantes && typeof d.constantes === 'object')
+      VITALS.forEach(([k]) => { const raw = txt(d.constantes[k]); if (raw) c[k] = normConst(k, raw) || raw; });
+    // Constantes oubliées par le modèle : examen dicté d'abord, puis répliques du médecin
+    const fromExam = scanVitals(arr(d.examen).map(txt).join('\n'), false);
+    const fromTx = transcript ? scanVitals(transcript, true) : {};
+    const src = {};
+    VITALS.forEach(([k]) => {
+      if (c[k]) return;
+      if (fromExam[k]) { c[k] = fromExam[k]; src[k] = 'examen'; }
+      else if (fromTx[k]) { c[k] = fromTx[k]; src[k] = 'transcription'; }
+    });
+    d.constantes = c;
+    if (Object.keys(src).length) d._constSrc = src; else delete d._constSrc;
+    return d;
+  }
+
+  let editing = false;
+  function render(d){
+    editing = false;
+    const syms = Array.isArray(d.symptomes) ? d.symptomes.filter(Boolean).map(s => typeof s === 'object' ? s : { symptome:String(s) }) : [];
+    let h = d._edited ? '<span class="edited">Modifié à la main</span>' : '';
+    if (d.synthese) h += `<p class="synth">${esc(d.synthese)}</p>`;
+    const disc = discOf(d);
+    if (disc.length) h += `<div class="sec-t">Discordances avec le dossier</div><div class="disc">` + disc.map(x =>
+      `<div class="disc-i${/haute/i.test(x.importance) ? ' haute' : ''}"><b>${esc(x.sujet || 'Discordance')}</b>` +
+      ((x.dossier || x.consultation) ? `<div class="vs">${x.dossier ? `<span>Dossier</span><span dir="auto">${esc(x.dossier)}</span>` : ''}${x.consultation ? `<span>Consultation</span><span dir="auto">${esc(x.consultation)}</span>` : ''}</div>` : '') +
+      `</div>`).join('') + `</div>`;
+    if (d.motif) h += `<div class="sec-t">Motif de consultation</div><div class="motif">${esc(d.motif)}</div>`;
+    if (d.histoire) h += `<div class="sec-t">Histoire de la maladie</div><div>${esc(d.histoire)}</div>`;
+    if (txt(d.evolution)) h += `<div class="sec-t">Depuis la dernière consultation</div><div>${esc(txt(d.evolution))}</div>`;
+    h += `<div class="sec-t">Symptômes rapportés par le patient</div>`;
+    h += syms.length ? syms.map(s => {
+      const rows = SYM_LABELS.filter(([k]) => s[k] && String(s[k]).trim()).map(([k,l]) => `<dt>${l}</dt><dd>${esc(s[k])}</dd>`).join('');
+      return `<div class="sym"><div class="sym-h"><b>${esc(s.symptome)}</b>${s.terme_patient ? `<span class="quote" dir="auto">« ${esc(s.terme_patient)} »</span>` : ''}</div>${rows ? `<dl class="kv">${rows}</dl>` : ''}</div>`;
+    }).join('') : '<div class="small">Aucun symptôme identifié.</div>';
+    const v = vitalsOf(d);
+    if (v.length) h += `<div class="sec-t">Constantes mesurées</div><div class="vit">${v.map(([k, l, u, x]) => `<span><i>${l}</i>${esc(x)} ${u}</span>`).join('')}</div>`;
+    const guessed = d._constSrc ? v.filter(([k]) => d._constSrc[k] === 'transcription').map(x => x[1]) : [];
+    if (guessed.length) h += `<div class="small" style="margin-top:5px">${guessed.join(', ')} : ${guessed.length > 1 ? 'repérées' : 'repérée'} directement dans les paroles du médecin, à vérifier.</div>`;
+    h += `<div class="sec-t">Signes négatifs</div>${chips(d.signes_negatifs)}`;
+    h += `<div class="sec-t">Antécédents évoqués</div>${chips(d.antecedents)}`;
+    h += `<div class="sec-t">Traitements évoqués</div>${chips(d.traitements_en_cours)}`;
+    h += `<div class="sec-t">Allergies évoquées</div>${chips(d.allergies)}`;
+    if (arr(d.contexte).length) h += `<div class="sec-t">Contexte</div>${chips(d.contexte)}`;
+    if (arr(d.drapeaux_rouges).length) h += `<div class="sec-t">Signes d'alarme évoqués</div><div class="flags"><ul>${arr(d.drapeaux_rouges).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    if (arr(d.examen).length) h += `<div class="sec-t">Examen clinique</div>${chips(d.examen)}`;
+    if (txt(d.diagnostic)) h += `<div class="sec-t">Diagnostic énoncé par le médecin</div><div class="diag">${esc(txt(d.diagnostic))}</div>`;
+    if (arr(d.conduite).length) h += `<div class="sec-t">Conduite à tenir</div>${chips(d.conduite)}`;
+    if (d.dossier_a_completer) {
+      const a = dossierAdds(d);
+      if (addsCount(a)) h += `<div class="sec-t">À ajouter au dossier</div><div class="add">${DOSSIER_KEYS.filter(([k]) => a[k].length).map(([k, l]) => `<div class="add-r"><span>${l}</span><span dir="auto">${a[k].map(esc).join(', ')}</span></div>`).join('')}</div>`;
+    }
+    if (arr(d.a_preciser).length) h += `<div class="sec-t">À préciser avant de conclure</div><div class="todo"><ul>${arr(d.a_preciser).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    const turns = Array.isArray(d.repliques) ? d.repliques.filter(t => t && typeof t === 'object') : [];
+    if (turns.length) {
+      h += `<details class="turns"><summary>Conversation attribuée (${turns.length} répliques)</summary>` + turns.map(t =>
+        `<div class="turn"><div class="who ${/patient|accomp/i.test(t.locuteur) ? 'p' : ''}">${esc(t.locuteur)}</div><div><div class="orig" dir="auto">${esc(t.original)}</div>${t.fr ? `<div class="fr">${esc(t.fr)}</div>` : ''}</div></div>`
+      ).join('') + `</details>`;
+    }
+    els.summary.innerHTML = h;
+    els.actions.hidden = false;
+    renderIns(d);
+    if (bridge.origin) toParent({ type:'anamnese:result', data:d, text:asText(d) }, bridge.origin);
+  }
+
+  /* ---------- Modification du résumé ---------- */
+  const linesOf = a => arr(a).map(txt).filter(Boolean).join('\n');
+  const fromLines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+  function startEdit(){
+    if (!last || editing) return;
+    editing = true;
+    const d = last, ONE = 'Un élément par ligne.';
+    const ta = (id, label, val, rows = 2, hint = '') => `<div class="fld"><label>${label}<textarea id="${id}" rows="${rows}" dir="auto">${esc(val)}</textarea></label>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+    const inp = (id, label, val, extra = '') => `<div class="fld"><label>${label}<input id="${id}" value="${esc(val)}" dir="auto"${extra}></label></div>`;
+    let h = '<div class="ed">';
+    h += ta('e_synth', 'Synthèse', d.synthese, 3);
+    h += inp('e_motif', 'Motif de consultation', d.motif);
+    h += ta('e_hist', 'Histoire de la maladie', d.histoire, 4);
+    if (txt(d.evolution) || dossierActif()) h += ta('e_evol', 'Depuis la dernière consultation', txt(d.evolution), 2);
+    h += '<div class="grp"><h3>Symptômes</h3><div id="e_syms"></div><button class="lnk" type="button" id="e_addSym">+ Ajouter un symptôme</button></div>';
+    const c = d.constantes && typeof d.constantes === 'object' ? d.constantes : {};
+    h += '<div class="grp"><h3>Constantes mesurées</h3><div class="vgrid">' +
+      VITALS.map(([k, l, u]) => inp('e_v_' + k, `${l} (${u})`, txt(c[k]), ' inputmode="decimal"')).join('') + '</div></div>';
+    h += '<div class="grp"><h3>Anamnèse</h3>' + ta('e_neg', 'Signes négatifs', linesOf(d.signes_negatifs), 2, ONE) +
+      '<div class="grid2">' + ta('e_atcd', 'Antécédents évoqués', linesOf(d.antecedents)) + ta('e_ttt', 'Traitements évoqués', linesOf(d.traitements_en_cours)) +
+      ta('e_all', 'Allergies évoquées', linesOf(d.allergies)) + ta('e_ctx', 'Contexte', linesOf(d.contexte)) + '</div>' +
+      ta('e_flags', "Signes d'alarme évoqués", linesOf(d.drapeaux_rouges)) + '</div>';
+    h += '<div class="grp"><h3>Examen et conduite</h3>' + ta('e_exam', 'Examen clinique', linesOf(d.examen), 3, ONE) +
+      inp('e_diag', 'Diagnostic énoncé par le médecin', txt(d.diagnostic)) +
+      ta('e_cond', 'Conduite à tenir', linesOf(d.conduite), 3, ONE + ' Va dans « Traitement prescrit ».') +
+      ta('e_todo', 'À préciser avant de conclure', linesOf(d.a_preciser)) + '</div>';
+    const disc = discOf(d);
+    if (d.dossier_a_completer || disc.length || bridge.embedded) {
+      const a = dossierAdds(d);
+      h += '<div class="grp"><h3>Fiche du patient</h3>';
+      if (disc.length) h += '<div class="fld"><label>Discordances avec le dossier</label><div class="disc" id="e_disc" style="margin-top:4px">' +
+        disc.map((x, i) => `<div class="disc-i" data-i="${i}"><b>${esc(x.sujet || 'Discordance')}</b><button class="lnk del" type="button" data-rm="${i}">Retirer</button></div>`).join('') + '</div></div>';
+      h += '<div class="grid2">' + DOSSIER_KEYS.map(([k, l]) => ta('e_add_' + k, l + ' à ajouter', a[k].join('\n'))).join('') + '</div>' +
+        '<div class="hint">Ajoutés à la fiche du patient dans Cabinet à l’insertion, si « Fiche du patient » est cochée.</div></div>';
+    }
+    h += '<div class="edit-bar"><button class="btn" type="button" id="e_save">Enregistrer les modifications</button><button class="btn sec" type="button" id="e_cancel">Annuler</button></div></div>';
+    els.summary.innerHTML = h;
+    els.actions.hidden = true; $('ins').hidden = true;
+
+    const box = $('e_syms');
+    const addSym = sy => {
+      const el = document.createElement('div'); el.className = 'sym';
+      el.innerHTML = `<div class="sym-tools"><input class="s-name" placeholder="Symptôme, en terme médical" aria-label="Symptôme" value="${esc(txt(sy.symptome))}"><button class="lnk del" type="button">Retirer</button></div>` +
+        `<div class="sgrid"><label>Mots du patient<input data-k="terme_patient" dir="auto" value="${esc(txt(sy.terme_patient))}"></label>` +
+        SYM_LABELS.map(([k, l]) => `<label>${l}<input data-k="${k}" value="${esc(txt(sy[k]))}"></label>`).join('') + '</div>';
+      el.querySelector('.del').onclick = () => el.remove();
+      box.appendChild(el); return el;
+    };
+    (Array.isArray(d.symptomes) ? d.symptomes : []).filter(Boolean).forEach(sy => addSym(typeof sy === 'object' ? sy : { symptome:String(sy) }));
+    $('e_addSym').onclick = () => addSym({}).querySelector('input').focus();
+    const removed = new Set();
+    if ($('e_disc')) $('e_disc').onclick = e => { const b = e.target.closest('[data-rm]'); if (!b) return; removed.add(+b.dataset.rm); b.closest('.disc-i').remove(); };
+    $('e_save').onclick = () => saveEdit(removed);
+    $('e_cancel').onclick = () => render(last);
+    $('e_synth').focus();
+  }
+  function saveEdit(removed){
+    const v = id => { const el = $(id); return el ? el.value.trim() : ''; };
+    const d = Object.assign({}, last);
+    d.synthese = v('e_synth'); d.motif = v('e_motif'); d.histoire = v('e_hist');
+    if ($('e_evol')) d.evolution = v('e_evol');
+    d.symptomes = [...$('e_syms').querySelectorAll('.sym')].map(el => {
+      const sy = { symptome: el.querySelector('.s-name').value.trim() };
+      el.querySelectorAll('[data-k]').forEach(i => { if (i.value.trim()) sy[i.dataset.k] = i.value.trim(); });
+      return sy;
+    }).filter(sy => sy.symptome || Object.keys(sy).length > 1);
+    d.constantes = {}; VITALS.forEach(([k]) => { const x = v('e_v_' + k); if (x) d.constantes[k] = normConst(k, x) || x; });
+    delete d._constSrc;   // valeurs relues par le médecin
+    d.signes_negatifs = fromLines(v('e_neg')); d.antecedents = fromLines(v('e_atcd')); d.traitements_en_cours = fromLines(v('e_ttt'));
+    d.allergies = fromLines(v('e_all')); d.contexte = fromLines(v('e_ctx')); d.drapeaux_rouges = fromLines(v('e_flags'));
+    d.examen = fromLines(v('e_exam')); d.diagnostic = v('e_diag'); d.conduite = fromLines(v('e_cond')); d.a_preciser = fromLines(v('e_todo'));
+    if ($('e_add_antecedents')) { d.dossier_a_completer = {}; DOSSIER_KEYS.forEach(([k]) => { d.dossier_a_completer[k] = fromLines(v('e_add_' + k)); }); }
+    if (removed && removed.size) d.discordances = discOf(last).filter((_, i) => !removed.has(i));
+    d._edited = true;
+    last = d; S.kept = false;
+    render(last);
+    sessPatch(ensureSession(), { summary:last, kept:false });
+    notify('Modifications enregistrées.', 'info');
+  }
+  $('edit').onclick = startEdit;
+
+  /* ---------- Choix de ce qui est inséré dans Cabinet ---------- */
+  function insPrefs(){ try { return JSON.parse(store.get('anm_ins') || '{}') || {}; } catch { return {}; } }
+  function renderIns(d){
+    const box = $('ins');
+    if (!bridge.embedded) { box.hidden = true; return; }
+    const pref = insPrefs(), v = vitalsOf(d), a = dossierAdds(d), n = addsCount(a), cond = arr(d.conduite).length;
+    const rows = [
+      ['notes', 'Note libre', 'Motif, histoire, symptômes, signes négatifs, examen, à la suite du texte déjà saisi', true],
+      ['constantes', 'Constantes', v.length ? v.map(([k, l, u, x]) => `${l} ${x}`).join(', ') + '. Seulement les champs encore vides.' : 'Aucune constante dictée', v.length > 0],
+      ['diagnostic', 'Diagnostic', txt(d.diagnostic) ? txt(d.diagnostic) + ' (si le champ est vide)' : 'Aucun diagnostic énoncé', !!txt(d.diagnostic)],
+      ['conduite', 'Traitement prescrit', cond ? cond + (cond > 1 ? ' lignes' : ' ligne') + ' de conduite à tenir' : 'Aucune conduite à tenir', cond > 0],
+      ['dossier', 'Fiche du patient', n ? DOSSIER_KEYS.filter(([k]) => a[k].length).map(([k, l]) => `${l} : ${a[k].join(', ')}`).join(' ; ') : 'Rien de nouveau à ajouter', n > 0],
+      ['transcript', 'Transcription archivée', 'Relisible dans « Visualiser la consultation » après l’enregistrement', !!els.tx.value.trim()]
+    ];
+    box.innerHTML = '<div class="ins-h">Insérer dans Cabinet</div>' +
+      (bridge.oldCab ? '<div class="ins-report warn" style="margin:4px 0 6px">Cabinet utilise encore l\u2019ancien index.html : seuls la note libre et le traitement seront remplis. Déployez le nouvel index.html, puis rechargez Cabinet (Cmd+Shift+R).</div>' : '') + rows.map(([k, l, det, ok]) =>
+      `<label class="${ok ? '' : 'off'}"><input type="checkbox" data-ins="${k}"${ok && pref[k] !== false ? ' checked' : ''}${ok ? '' : ' disabled'}><span>${l}<small>${esc(det)}</small></span></label>`).join('') +
+      '<div id="insReport"></div>';
+    box.onchange = e => { const c = e.target.closest('[data-ins]'); if (!c) return; const p = insPrefs(); p[c.dataset.ins] = c.checked; store.set('anm_ins', JSON.stringify(p)); };
+    box.hidden = false;
+  }
+  function showReport(r){
+    const out = $('insReport');
+    if (!r || typeof r !== 'object') {   // ancien Cabinet : seules la note et le traitement ont été remplis
+      const missed = last && (vitalsOf(last).length || addsCount(dossierAdds(last)) || txt(last.diagnostic));
+      notify(missed ? 'Résumé inséré dans la note libre seulement : cette version de Cabinet ne remplit pas Tension, Température, Diagnostic ni la fiche. Déployez le nouvel index.html, puis rechargez Cabinet (Cmd+Shift+R).' : 'Résumé inséré dans la consultation ✓', missed ? 'err' : 'info');
+      return;
+    }
+    const L = a => Array.isArray(a) ? a.filter(x => x != null && x !== '').map(x => typeof x === 'object' ? x : String(x)) : [];
+    const ins = L(r.inseres), conf = L(r.conflits), skip = L(r.ignores), errs = L(r.erreurs), inv = L(r.invalides);
+    let h = ins.length ? `<b>Inséré :</b> ${ins.map(esc).join(', ')}.` : '<b>Rien de nouveau à insérer.</b>';
+    if (conf.length) h += '<div style="margin-top:6px"><b>Déjà saisi dans Cabinet, non remplacé :</b><ul>' + conf.map(c => `<li>${esc(c.champ)} : « ${esc(c.cabinet)} » dans Cabinet, « ${esc(c.anamnese)} » dans Anamnèse</li>`).join('') + '</ul></div>';
+    if (skip.length) h += `<div style="margin-top:6px">Déjà présent, non dupliqué : ${skip.map(esc).join(', ')}.</div>`;
+    if (inv.length) h += `<div style="margin-top:6px"><b>Valeur non reconnue, non insérée :</b> ${inv.map(esc).join(', ')}. Corrigez-la avec « Modifier ».</div>`;
+    if (errs.length) h += '<div style="margin-top:6px"><b>Erreur :</b><ul>' + errs.map(x => `<li>${esc(x)}</li>`).join('') + '</ul></div>';
+    if (out) { out.className = 'ins-report' + (conf.length || errs.length || inv.length ? ' warn' : ''); out.innerHTML = h; }
+    notify(errs.length ? 'Résumé inséré, avec une erreur : voir le détail ci-dessus.' : 'Résumé inséré dans la consultation ✓', errs.length ? 'err' : 'info');
+  }
+
+  /* ---------- Export ---------- */
+  function asText(d){
+    const L = [];
+    const list = (t,a) => { L.push('', t + ' :'); arr(a).length ? arr(a).forEach(x => L.push('  - ' + txt(x))) : L.push('  Non mentionné'); };
+    L.push('ANAMNÈSE — ' + new Date($('pDate').value || Date.now()).toLocaleDateString('fr-FR'));
+    L.push('Patient : ' + patientLine());
+    if (d.synthese) L.push('', 'Synthèse : ' + d.synthese);
+    const disc = discOf(d);
+    if (disc.length) { L.push('', 'Discordances avec le dossier :'); disc.forEach(x => L.push('  - ' + [x.sujet, x.dossier && ('dossier : ' + x.dossier), x.consultation && ('consultation : ' + x.consultation)].filter(Boolean).join(' ; '))); }
+    if (d.motif) L.push('', 'Motif : ' + d.motif);
+    if (d.histoire) L.push('', 'Histoire de la maladie : ' + d.histoire);
+    if (txt(d.evolution)) L.push('', 'Depuis la dernière consultation : ' + txt(d.evolution));
+    L.push('', 'Symptômes :');
+    (Array.isArray(d.symptomes) ? d.symptomes : []).filter(Boolean).forEach(s0 => {
+      const s = typeof s0 === 'object' ? s0 : { symptome:String(s0) };
+      L.push('  - ' + (s.symptome || '') + (s.terme_patient ? ' (« ' + s.terme_patient + ' »)' : ''));
+      SYM_LABELS.forEach(([k, l]) => s[k] && L.push('      ' + l + ' : ' + s[k]));
+    });
+    const v = vitalsOf(d);
+    if (v.length) L.push('', 'Constantes : ' + v.map(([k, l, u, x]) => `${l} ${x} ${u}`).join(', '));
+    list('Signes négatifs', d.signes_negatifs); list('Antécédents évoqués', d.antecedents);
+    list('Traitements évoqués', d.traitements_en_cours); list('Allergies évoquées', d.allergies);
+    if (arr(d.contexte).length) list('Contexte', d.contexte);
+    if (arr(d.drapeaux_rouges).length) list("Signes d'alarme évoqués", d.drapeaux_rouges);
+    if (arr(d.examen).length) list('Examen clinique', d.examen);
+    if (txt(d.diagnostic)) L.push('', 'Diagnostic énoncé : ' + txt(d.diagnostic));
+    if (arr(d.conduite).length) list('Conduite à tenir', d.conduite);
+    if (d.dossier_a_completer) {
+      const a = dossierAdds(d);
+      if (addsCount(a)) { L.push('', 'À ajouter au dossier :'); DOSSIER_KEYS.forEach(([k, l]) => a[k].length && L.push('  - ' + l + ' : ' + a[k].join(', '))); }
+    }
+    if (arr(d.a_preciser).length) list('À préciser', d.a_preciser);
+    return L.join('\n');
+  }
+  function stamp(){ return ($('pName').value.trim().replace(/\s+/g,'-') || 'patient') + '-' + ($('pDate').value || new Date().toISOString().slice(0,10)); }
+
+  async function saveFile(name, data){
+    if (downloadsCap) {
+      try { await downloadsCap.save({ filename:name, data }); return true; }
+      catch (e) { if (e && e.code === 'declined') return false; }
+    }
+    const blob = data instanceof Blob ? data : new Blob([data], { type:'text/plain;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    return true;
+  }
+
+  $('copy').onclick = async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(asText(last)); markKept(); notify('Résumé copié.'); }
+    catch { notify('Copie refusée par le navigateur : utilisez Télécharger.', 'err'); }
+  };
+  $('dl').onclick = async () => { if (last && await saveFile('anamnese-' + stamp() + '.txt', asText(last))) markKept(); };
+  $('print').onclick = () => { try { window.print(); } catch { notify("L'impression n'est pas disponible ici.", 'err'); } };
+
+  /* ---------- Consultations à récupérer ---------- */
+  const KEEP_MS = 7 * 864e5;
+  const hasContent = s => (s.audio && (s.dur || 0) >= 3000) || (s.tx || '').trim() || (s.draft || '').trim() || s.summary;
+  async function refreshRecover(){
+    if (!SESS.ok) { els.recover.hidden = true; return; }
+    let all;
+    try { all = await DB.all(); } catch (e) { storageFailed(e); els.recover.hidden = true; return; }
+    const now = Date.now();
+    all.forEach(s => {   // purge : plus de 7 jours, ou consultation vide abandonnée
+      const age = now - (s.updated || s.created || 0);
+      if (s.id !== S.sessId && (age > KEEP_MS || (!hasContent(s) && age > 60000))) DB.del(s.id).catch(()=>{});
+    });
+    const list = SESS.list = all
+      .filter(s => s.id !== S.sessId && hasContent(s) && now - (s.updated || 0) <= KEEP_MS)
+      .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    els.recover.hidden = !list.length;
+    els.recoverClear.hidden = list.length < 2;
+    els.recoverList.innerHTML = list.map(s => {
+      const other = bridge.embedded && bridge.pid != null && s.pid != null && String(s.pid) !== String(bridge.pid);
+      const when = new Date(s.updated || s.created).toLocaleString('fr-FR', { weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+      const bits = [when];
+      if (s.audio) bits.push(fmt(s.dur) + ' d\u2019audio');
+      if ((s.tx || '').trim()) bits.push('transcription');
+      if (s.summary) bits.push('résumé');
+      const tags = (s.state === 'rec' || s.state === 'pause' ? '<span class="tag">interrompue</span>' : '') +
+                   (s.kept ? '<span class="tag ok">déjà insérée ou copiée</span>' : '');
+      return `<div class="rc" data-id="${esc(s.id)}">
+        <div class="rc-info"><b>${esc(s.name || 'Patient sans nom')}</b>${tags}<div class="rc-meta">${esc(bits.join(', '))}${other ? '. Autre patient que celui ouvert dans Cabinet.' : ''}</div></div>
+        <button class="btn sm" data-act="restore" type="button"${other ? ' disabled title="Ouvrez la consultation de ce patient dans Cabinet pour la restaurer"' : ''}>Restaurer</button>
+        ${s.audio ? '<button class="btn sec sm" data-act="audio" type="button">Audio</button>' : ''}
+        <button class="btn sec sm" data-act="del" type="button">Supprimer</button>
+      </div>`;
+    }).join('');
+  }
+  async function sessionBlob(s){
+    const parts = await DB.chunks(s.id);
+    return parts.length ? new Blob(parts.map(p => p.buf), { type: s.mime || 'audio/webm' }) : null;
+  }
+  els.recoverList.onclick = async e => {
+    const b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+    const s = SESS.list.find(x => x.id === b.closest('.rc').dataset.id); if (!s) return;
+    if (b.dataset.act === 'restore') restoreSession(s);
+    if (b.dataset.act === 'audio') {
+      try { const blob = await sessionBlob(s); blob ? saveFile('consultation-' + ((s.name || 'patient').replace(/\s+/g, '-')) + '-' + (s.date || 'audio') + '.' + extFor(blob.type), blob) : notify("L'audio de cette consultation est vide.", 'err'); }
+      catch (err) { notify("Lecture de l'audio impossible : " + (err.message || err), 'err'); }
+    }
+    if (b.dataset.act === 'del' && confirm('Supprimer définitivement cette consultation sauvegardée (audio et texte) ?')) {
+      await DB.del(s.id).catch(()=>{}); delete SESS.recs[s.id]; refreshRecover();
+    }
+  };
+  els.recoverClear.onclick = async () => {
+    if (!confirm('Supprimer définitivement toutes les consultations à récupérer (audio et texte) ?')) return;
+    for (const s of SESS.list) { await DB.del(s.id).catch(()=>{}); delete SESS.recs[s.id]; }
+    refreshRecover();
+  };
+
+  async function restoreSession(s){
+    if (S.on) { notify("Terminez d'abord l'enregistrement en cours.", 'err'); return; }
+    if ((els.tx.value.trim() || last || S.blob) && !confirm('Remplacer la consultation affichée ? Elle restera dans les consultations à récupérer.')) return;
+    flushSave();
+    S.sid++;
+    let blob = null, audioErr = false;
+    if (s.audio) { try { blob = await sessionBlob(s); } catch { audioErr = true; } }
+    S.sessId = s.id; SESS.recs[s.id] = Object.assign({}, s); S.kept = !!s.kept;
+    $('pName').value = s.name || ''; $('pAge').value = s.age || ''; $('pSex').value = s.sex || ''; $('pDate').value = s.date || today();
+    els.tx.value = s.tx || ''; els.interim.textContent = '';
+    S.draft = ''; draftInterim = ''; renderDraft(); els.draft.hidden = true;
+    const notes = ['Consultation restaurée.'];
+    if (!els.tx.value.trim() && (s.draft || '').trim()) { els.tx.value = s.draft.trim(); notes.push("L'aperçu en direct a été remis dans la transcription."); }
+    S.blob = blob; S.blobDone = !!(s.tx || '').trim();
+    els.saveAudio.hidden = !blob; refreshRetry();
+    els.timer.textContent = fmt(s.dur);
+    last = s.summary || null;
+    last ? render(last) : emptySummary();
+    if (s.state === 'rec' || s.state === 'pause') notes.push("L'enregistrement s'était interrompu : l'audio est conservé jusqu'à l'interruption.");
+    if (blob && !(s.tx || '').trim()) notes.push('Lancez « Transcrire l\u2019audio » pour obtenir la transcription.');
+    if (audioErr || (s.audio && !blob)) notes.push("L'audio n'a pas pu être relu.");
+    sessPatch(s.id, { state:'stop', tx:els.tx.value });
+    els.state.textContent = blob ? 'Audio récupéré (' + fmt(s.dur) + ').' : 'Consultation récupérée.';
+    if (blob) savedUI('Audio sauvegardé sur l\u2019appareil (' + fmt(s.dur) + ')');
+    notify(notes.join(' '), 'info');
+    refreshRecover();
+  }
+
+  /* ---------- Nouvelle consultation ----------
+     L'ancienne reste dans « Consultations à récupérer », sauf si elle a déjà été insérée, copiée ou téléchargée. */
+  function newConsultation(p){
+    flushSave();
+    const prevId = S.sessId, prevKept = S.kept;
+    const stopping = S.on ? stop() : Promise.resolve();   // capture l'ancien sid avant l'incrément
+    S.sid++;
+    S.sessId = null; S.kept = false; insertedOnce = false; $('insert').textContent = 'Insérer dans la consultation';
+    els.tx.value = ''; els.interim.textContent = ''; last = null;
+    S.draft = ''; draftInterim = ''; renderDraft(); els.draft.hidden = true;
+    emptySummary();
+    els.saveAudio.hidden = true; S.blob = null; S.blobDone = false; refreshRetry();
+    els.timer.textContent = '00:00'; clearNotice(); savedUI('');
+    $('pName').value = (p && p.nom) || '';
+    $('pAge').value = p && p.age != null ? String(p.age) : '';
+    $('pSex').value = p ? (/^f/i.test(p.sexe || '') ? 'Femme' : /^(h|m)/i.test(p.sexe || '') ? 'Homme' : '') : '';
+    $('pDate').value = today();
+    els.consent.checked = false; els.consent.onchange();
+    stopping.then(() => SESS.q).then(() => { if (prevId && prevKept) { delete SESS.recs[prevId]; return DB.del(prevId); } })
+      .catch(() => {}).then(refreshRecover);
+  }
+  $('newConsult').onclick = () => {
+    if (S.on && !confirm("Terminer l'enregistrement en cours ? Il restera dans les consultations à récupérer.")) return;
+    newConsultation(null);
+  };
+
+  /* ---------- Pont avec Cabinet (application ouverte dans une iframe) ---------- */
+  const ALLOWED = [location.origin];
+  // postMessage natif de cette page : Cabinet remplace son propre window.postMessage (correctif Supabase),
+  // ce qui ferait apparaître le message comme venant de Cabinet lui-même.
+  const nativePostMessage = window.postMessage;   // celui de cette page, jamais remplacé
+  const toParent = (msg, origin) => {
+    try { nativePostMessage.call(window.parent, msg, origin); }
+    catch (e) { window.parent.postMessage(msg, origin); }
+  };
+  if (bridge.embedded) bridge.origin = location.origin;   // Cabinet et Anamnèse sont sur le même site
+  if (bridge.embedded) {
+    document.body.classList.add('embed');
+    $('insert').hidden = false;
+    $('newConsult').hidden = true;   // c'est Cabinet qui ouvre les nouvelles consultations
+    window.addEventListener('message', e => {
+      if (e.source !== window.parent || !ALLOWED.includes(e.origin)) return;
+      const m = e.data || {};
+      if (m.type !== 'anamnese:init') return;
+      bridge.origin = e.origin;
+      const p = m.patient || null;
+      extraVocab = Array.isArray(m.vocab) ? m.vocab.filter(x => typeof x === 'string').slice(0, 400) : extraVocab;
+      if ('dossier' in m) bridge.dossier = cleanDossier(m.dossier);   // à jour même sans changement de patient
+      bridge.oldCab = !('dossier' in m);   // l'ancien index.html n'envoie pas le dossier et ne remplit pas les constantes
+      // Même patient, même consultation (changement d'onglet) : on garde l'enregistrement en cours
+      if (m.reset === false) { renderDossierBar(); if (last && !editing) renderIns(last); return; }
+      // Nouvelle consultation ou autre patient : on repart de zéro pour ne jamais mélanger deux dossiers.
+      // La consultation précédente n'est pas perdue : elle passe dans « Consultations à récupérer ».
+      flushSave();
+      bridge.pid = p && p.id != null ? p.id : null;
+      newConsultation(p);
+      renderDossierBar();
+    });
+    toParent({ type:'anamnese:ready' }, '*'); // ne contient aucune donnée
+  }
+  // Accusés de réception de Cabinet
+  window.addEventListener('message', e => {
+    if (e.source !== window.parent) return;
+    const m = e.data || {};
+    if (m.type === 'cab:anamnese-ok')  {
+      clearTimeout(bridge.timer); markKept(); insertedOnce = true;
+      $('insert').textContent = 'Insérer à nouveau';
+      showReport(m.report);
+    }
+    if (m.type === 'cab:anamnese-err') { clearTimeout(bridge.timer); notify('Cabinet a refusé l\u2019insertion : ' + (m.message || 'erreur inconnue') + '. Le résumé est copié : collez-le dans « Note libre ».', 'err'); copySummary(); }
+  });
+  async function copySummary(){ try { await navigator.clipboard.writeText(asText(last)); } catch {} }
+  $('insert').onclick = () => {
+    if (!last) { notify('Lancez d’abord « Résumer les symptômes ».', 'err'); return; }
+    if (editing) { notify('Enregistrez ou annulez d’abord vos modifications du résumé.', 'err'); return; }
+    const options = {};
+    document.querySelectorAll('#ins [data-ins]').forEach(c => { options[c.dataset.ins] = c.checked && !c.disabled; });
+    if (!Object.values(options).some(Boolean)) { notify('Cochez au moins un élément à insérer.', 'err'); return; }
+    if (insertedOnce && !confirm('Ce résumé a déjà été inséré. L’insérer à nouveau ?\nCabinet ne duplique pas ce qui est déjà présent.')) return;
+    const r = $('insReport'); if (r) { r.className = ''; r.innerHTML = ''; }
+    notify('Envoi à la consultation…');
+    try {
+      toParent({ type:'anamnese:insert', v:3, data:last, text:asText(last), options, adds:dossierAdds(last),
+                 transcript: options.transcript ? els.tx.value : '' }, bridge.origin || '*');
+    } catch (err) { notify('Envoi impossible : ' + err.message, 'err'); copySummary(); return; }
+    clearTimeout(bridge.timer);
+    bridge.timer = setTimeout(() => {
+      notify('Cabinet ne répond pas (version d’index.html sans le module Anamnèse ou en cache). Rechargez Cabinet avec Cmd+Shift+R. Le résumé est copié : vous pouvez le coller dans « Note libre ».', 'err');
+      copySummary();
+    }, 6000);   // la mise à jour de la fiche patient passe par le réseau
+  };
+
+  /* ---------- Cycle de vie de la page : rien ne se perd ---------- */
+  const flushAudio = () => { try { if (S.on && S.recorder && S.recorder.state !== 'inactive') S.recorder.requestData(); } catch {} };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { flushSave(); flushAudio(); }
+    else if (S.on) WL.on();   // le verrou anti-veille est relâché quand la page est masquée
+  });
+  addEventListener('pagehide', () => { flushSave(); flushAudio(); });
+  addEventListener('beforeunload', e => {
+    flushSave(); flushAudio();
+    if (S.on) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  /* ---------- Démarrage ---------- */
+  syncEngine();
+  setRecUI();
+  listMics();
+  if (micSupported && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listMics);
+  refreshRecover();
+})();
+</script>
+</body>
+</html>

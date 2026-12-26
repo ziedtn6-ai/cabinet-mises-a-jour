@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabinet — Administration</title>
+<script src="/vendor/qrcode.js"></script>
+<style>
+  :root{--ink:#1d2939;--muted:#667085;--line:#e4e7ec;--pri:#1b6ca8;--soft:#e8f1f9;--ok:#16794c;--err:#b42318;--warn:#b54708}
+  body{margin:0;font-family:"Segoe UI",-apple-system,system-ui,sans-serif;background:#f6f8fb;color:var(--ink)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:14px}
+  header h1{font-size:18px;margin:0;flex:1} a.back{color:var(--pri);text-decoration:none;font-weight:600}
+  main{max-width:980px;margin:24px auto;padding:0 20px;display:grid;gap:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #f0f2f5} th{color:var(--muted);font-weight:600}
+  button{padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;cursor:pointer}
+  button.p{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  input,select{padding:8px 10px;border:1px solid #cfd4dc;border-radius:8px;font:inherit;font-size:13.5px;box-sizing:border-box;max-width:100%}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end} .row label{display:block;font-size:12.5px;font-weight:600;margin-bottom:4px}
+  .warn{background:#fffaeb;border:1px solid #fedf89;color:var(--warn);border-radius:8px;padding:9px 12px;font-size:13.5px;margin:6px 0}
+  .ok{color:var(--ok)} .muted{color:var(--muted);font-size:13px}
+  .code{font-family:Consolas,"SF Mono",monospace;font-size:24px;letter-spacing:2px;background:var(--soft);border:2px dashed var(--pri);border-radius:10px;padding:12px 16px;display:inline-block}
+  .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:#f2f4f7}
+  .pill.medecin{background:#e8f1f9;color:var(--pri)} .pill.secretaire{background:#ecfdf3;color:var(--ok)}
+  #toast{position:fixed;bottom:20px;right:20px;background:#1d2939;color:#fff;padding:10px 16px;border-radius:8px;display:none;font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>⚙️ Administration du cabinet</h1><a class="back" href="/index.html">← Retour à l’application</a></header>
+<main>
+  <section class="card" id="licence">
+    <h2>🔑 Licence</h2>
+    <div id="lic-etat" style="font-size:15px;margin-bottom:6px"></div>
+    <div id="lic-msg"></div>
+    <p class="muted">Code de ce PC (à communiquer pour obtenir ou renouveler la licence) :</p>
+    <div class="row" style="align-items:center"><div class="code" id="lic-machine"></div><button id="lic-copy">Copier</button></div>
+    <label style="display:block;font-size:12.5px;font-weight:600;margin:14px 0 4px">Coller la licence reçue</label>
+    <textarea id="lic-texte" rows="3" style="width:100%;box-sizing:border-box;font-family:Consolas,monospace;font-size:12px;padding:8px;border:1px solid #cfd4dc;border-radius:8px" placeholder="CAB1.…"></textarea>
+    <div class="row" style="margin-top:8px"><button class="p" id="lic-go">Installer la licence</button></div>
+    <p class="muted">Même après expiration, vos dossiers restent consultables, imprimables et exportables.</p>
+    <div id="lic-tarifs"></div>
+  </section>
+
+  <section class="card" id="profil">
+    <h2>🩺 Profil du cabinet</h2>
+    <p class="muted">Ces informations figurent sur les ordonnances, certificats, formulaires CNAM et messages aux patients.</p>
+    <div class="row">
+      <div><label>Titre</label><input id="pf-titre" style="width:70px"></div>
+      <div><label>Nom</label><input id="pf-nom" placeholder="ex. Ben Ali"></div>
+      <div><label>Prénom</label><input id="pf-prenom" placeholder="ex. Amel"></div>
+      <div style="flex:1;min-width:220px"><label>Type de cabinet</label><select id="pf-typeCabinet" style="width:100%"><option value="medecin">Cabinet médical</option><option value="dentiste">Cabinet dentaire (schéma dentaire, plans de traitement, devis)</option><option value="chirurgien">Cabinet de chirurgie (bloc opératoire, comptes rendus, suivi post-opératoire)</option></select></div>
+      <div style="flex:1;min-width:220px"><label>Spécialité (telle qu'imprimée)</label><input id="pf-specialite" style="width:100%" placeholder="ex. Médecin Généraliste, Médecin Dentiste…"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:2;min-width:260px"><label>Adresse</label><input id="pf-adresse" style="width:100%" placeholder="ex. 12 rue de Marseille"></div>
+      <div style="flex:1;min-width:200px"><label>Complément</label><input id="pf-complement" style="width:100%" placeholder="ex. 1er étage"></div>
+      <div><label>Ville</label><input id="pf-ville" placeholder="ex. Sfax"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label>Téléphone</label><input id="pf-telephone" placeholder="ex. 74 000 111"></div>
+      <div><label>2e téléphone</label><input id="pf-telephone2"></div>
+      <div><label>N° d'ordre (CNOM)</label><input id="pf-numOrdre"></div>
+      <div><label>Code CNAM</label><input id="pf-codeCnam" placeholder="ex. 1/12345/67"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:1;min-width:300px"><label>Nom du cabinet (titre de la fenêtre, rapports)</label><input id="pf-cabinetNom" style="width:100%"></div>
+      <button class="p" id="pf-save">Enregistrer le profil</button>
+    </div>
+    <p class="muted" id="pf-apercu"></p>
+  </section>
+
+  <section class="card" id="tarifs">
+    <h2>💰 Tarifs des consultations et des actes</h2>
+    <p class="muted">Ces boutons apparaissent dans la fiche de consultation (« Prix consultation »). Un seul tarif de base par consultation, auquel s’ajoutent les actes.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div><h3 style="font-size:13.5px;margin:6px 0">Consultations (base)</h3><div id="tf-base"></div><button id="tf-base-add" style="margin-top:6px">＋ Ajouter une consultation</button></div>
+      <div><h3 style="font-size:13.5px;margin:6px 0">Actes (s’ajoutent)</h3><div id="tf-actes"></div><button id="tf-actes-add" style="margin-top:6px">＋ Ajouter un acte</button></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="p" id="tf-save">Enregistrer les tarifs</button><span class="muted">Montants en TND.</span></div>
+  </section>
+
+  <section class="card">
+    <h2>🗂️ Poste secrétaire — appairage</h2>
+    <p class="muted">Sur le poste secrétaire, choisissez « Poste secrétaire » à l’installation, puis saisissez :</p>
+    <div class="row" style="gap:30px">
+      <div><label>Adresse de ce poste</label><div id="addr" style="font-size:18px;font-weight:600"></div></div>
+      <div><label>Port</label><div id="port" style="font-size:18px;font-weight:600"></div></div>
+      <div><label>Code d’appairage</label><div class="code" id="code"></div></div>
+    </div>
+    <p class="muted">Astuce : demandez à votre installateur de fixer l’adresse de ce PC dans la box (« IP fixe / bail DHCP »), sinon elle peut changer.</p>
+  </section>
+
+  <section class="card" id="telephone">
+    <h2>📱 Salle d’attente sur votre téléphone</h2>
+    <p class="muted">Voyez en direct les patients qui attendent (consultations, contrôles), au cabinet comme à l’extérieur. Les données sont chiffrées sur ce PC ; le relais Internet ne voit que des données illisibles, et la clé ne quitte jamais ce PC et votre téléphone.</p>
+    <div id="tel-inactif">
+      <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:6px 0 12px"><input type="checkbox" id="tel-initiales"> Afficher seulement les initiales des patients sur le téléphone</label>
+      <button class="p" id="tel-activer">Activer</button>
+    </div>
+    <div id="tel-actif" style="display:none">
+      <div class="row" style="gap:24px;align-items:flex-start">
+        <div id="tel-qr" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;line-height:0"></div>
+        <div style="flex:1;min-width:260px">
+          <p style="margin:0 0 8px;font-size:14px"><b>1.</b> Avec l’appareil photo de votre téléphone, visez ce code et ouvrez le lien.<br><b>2.</b> Ajoutez la page à l’écran d’accueil (Safari : bouton Partager › « Sur l’écran d’accueil » ; Chrome : ⋮ › « Ajouter à l’écran d’accueil »).</p>
+          <p class="muted" style="margin:0 0 10px">Ce code donne accès à votre salle d’attente : ne le montrez à personne d’autre. Si un téléphone est perdu, cliquez sur « Délier les téléphones ».</p>
+          <div class="row"><button id="tel-copier">Copier le lien</button><button id="tel-renouveler">Délier les téléphones (nouveau code)</button><button id="tel-desactiver">Désactiver</button></div>
+          <p class="muted" id="tel-etat" style="margin-top:10px"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>👥 Comptes</h2>
+    <table><thead><tr><th>Identifiant</th><th>Nom</th><th>Rôle</th><th>État</th><th></th></tr></thead><tbody id="users"></tbody></table>
+    <h3 style="font-size:14px;margin:18px 0 8px">Ajouter un compte</h3>
+    <div class="row">
+      <div><label>Identifiant</label><input id="nu" placeholder="ex. secretaire"></div>
+      <div><label>Nom affiché</label><input id="nn" placeholder="ex. Mme …"></div>
+      <div><label>Mot de passe</label><input id="np" type="password" placeholder="8 caractères min."></div>
+      <div><label>Rôle</label><select id="nr"><option value="secretaire">Secrétaire</option><option value="medecin">Médecin</option></select></div>
+      <button class="p" id="add">Ajouter</button>
+    </div>
+    <p class="muted">La secrétaire voit l’agenda, la salle d’attente, la caisse et l’identité des patients — jamais les diagnostics, notes, traitements ni documents médicaux.</p>
+  </section>
+
+  <section class="card" id="sauvegardes">
+    <h2>💾 Sauvegardes</h2>
+    <div id="bwarn"></div>
+    <p>Dernière sauvegarde : <b id="blast">—</b></p>
+    <p class="muted">Copie interne (sur ce PC) : <span id="bint"></span></p>
+    <h3 style="font-size:14px;margin:14px 0 6px">Copies hors de ce PC <span class="muted" style="font-weight:400">— contre le vol, la panne ou un virus</span></h3>
+    <div id="bdest"></div>
+    <div id="bcloud"></div>
+    <div class="row" style="margin-top:8px"><button class="p" id="brun">Sauvegarder maintenant</button><button id="bext-set">＋ Ajouter une clé USB ou un dossier…</button></div>
+    <p class="muted">Une sauvegarde chiffrée est faite chaque jour, chaque soir à 20 h si le PC est allumé, et à chaque fermeture. Elle est copiée vers chaque destination (3 au maximum) ; une clé USB rebranchée reçoit aussitôt la dernière sauvegarde.
+      Les fichiers sont chiffrés : Google Drive ou la clé USB ne peuvent pas lire les dossiers. Pour restaurer sur un autre PC, il faut le fichier .cabbak <b>et</b> votre phrase de récupération.</p>
+  </section>
+
+  <section class="card">
+    <h2>📤 Export de vos données</h2>
+    <p class="muted">Export complet et lisible (JSON) : vos données vous appartiennent, vous pouvez les emporter à tout moment.
+      <br><b>⚠️ Ce fichier n'est pas chiffré</b> : il contient tous les dossiers patients en clair. À réserver à un changement de logiciel ; ne l'envoyez pas par e-mail et supprimez-le après usage. Pour vous protéger d'une panne, utilisez les sauvegardes chiffrées ci-dessus.</p>
+    <button id="exp">Télécharger l’export complet</button>
+  </section>
+
+  <section class="card">
+    <h2>📜 Journal des accès (100 derniers)</h2>
+    <div style="max-height:320px;overflow:auto"><table><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Cible</th><th>Poste</th></tr></thead><tbody id="audit"></tbody></table></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+  const $ = id => document.getElementById(id);
+  const tok = sessionStorage.getItem('cab_token');
+  if (!tok) location.replace('/login.html');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3500); };
+  async function api(p, opts = {}) {
+    const r = await fetch('/local/v1' + p, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok } });
+    if (r.status === 401) { location.replace('/login.html?expire=1'); throw new Error('session'); }
+    const t = await r.text(); const j = t ? JSON.parse(t) : null;
+    if (!r.ok) throw new Error(j && j.message || 'Erreur');
+    return j;
+  }
+  const fmt = d => d ? new Date(d).toLocaleString('fr-FR') : '—';
+
+  async function loadNet() {
+    const n = await api('/network');
+    $('addr').textContent = n.addresses.map(a => a.address).join('  ou  ') || 'aucun réseau détecté';
+    $('port').textContent = n.port; $('code').textContent = n.pairing_code;
+  }
+  // ── Salle d'attente sur le téléphone ──
+  let telLien = null;
+  function montrerTel(st) {
+    $('tel-inactif').style.display = st.actif ? 'none' : ''; $('tel-actif').style.display = st.actif ? '' : 'none';
+    telLien = st.lien;
+    if (st.actif && st.lien && window.qrcode) {
+      const q = qrcode(0, 'M'); q.addData(st.lien); q.make();
+      $('tel-qr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: false });
+    }
+    $('tel-etat').innerHTML = !st.actif ? '' : st.derniereErreur ? '<span style="color:var(--err)">Dernier envoi impossible (' + esc(st.derniereErreur) + ') : vérifiez la connexion Internet de ce PC. Nouvel essai automatique.</span>'
+      : st.dernierEnvoi ? '<span class="ok">● Téléphone à jour</span> — dernier envoi ' + fmt(st.dernierEnvoi) : 'Envoi en cours…';
+  }
+  async function loadTel() { montrerTel(await api('/mobile')); }
+  $('tel-activer').onclick = async () => { try { montrerTel(await api('/mobile/activer', { method: 'POST', body: JSON.stringify({ initiales: $('tel-initiales').checked }) })); } catch (e) { alert(e.message); } };
+  $('tel-renouveler').onclick = async () => { if (!confirm('Les téléphones déjà reliés ne verront plus la salle d’attente. Un nouveau code va s’afficher. Continuer ?')) return; try { montrerTel(await api('/mobile/renouveler', { method: 'POST', body: '{}' })); toast('Nouveau code : reliez de nouveau votre téléphone'); } catch (e) { alert(e.message); } };
+  $('tel-desactiver').onclick = async () => { if (!confirm('Désactiver la salle d’attente sur téléphone ?')) return; try { montrerTel(await api('/mobile/desactiver', { method: 'POST', body: '{}' })); } catch (e) { alert(e.message); } };
+  $('tel-copier').onclick = () => { if (telLien) navigator.clipboard.writeText(telLien).then(() => toast('Lien copié')); };
+  setInterval(() => { if ($('tel-actif').style.display !== 'none') loadTel().catch(() => {}); }, 30000);
+  async function loadUsers() {
+    const us = await api('/users');
+    $('users').innerHTML = us.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.display_name)}</td>
+      <td><span class="pill ${u.role}">${u.role === 'medecin' ? 'Médecin' : 'Secrétaire'}</span></td>
+      <td>${u.active ? '<span class="ok">actif</span>' : 'désactivé'}</td>
+      <td style="text-align:right"><button data-pw="${u.id}">Nouveau mot de passe</button> <button data-act="${u.id}" data-v="${u.active ? 0 : 1}">${u.active ? 'Désactiver' : 'Réactiver'}</button></td></tr>`).join('');
+    document.querySelectorAll('[data-pw]').forEach(b => b.onclick = async () => {
+      const pw = prompt('Nouveau mot de passe (8 caractères minimum) :'); if (!pw) return;
+      try { await api('/users/' + b.dataset.pw, { method: 'PATCH', body: JSON.stringify({ password: pw }) }); toast('Mot de passe changé'); } catch (e) { alert(e.message); }
+    });
+    document.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+      try { await api('/users/' + b.dataset.act, { method: 'PATCH', body: JSON.stringify({ active: b.dataset.v === '1' }) }); loadUsers(); } catch (e) { alert(e.message); }
+    });
+  }
+  $('add').onclick = async () => {
+    try {
+      await api('/users', { method: 'POST', body: JSON.stringify({ username: $('nu').value, display_name: $('nn').value, password: $('np').value, role: $('nr').value }) });
+      $('nu').value = $('nn').value = $('np').value = ''; toast('Compte créé'); loadUsers();
+    } catch (e) { alert(e.message); }
+  };
+  async function loadBackup() {
+    const b = await api('/backup');
+    $('blast').textContent = fmt(b.last);
+    $('bint').textContent = b.internal_dir + ` (${b.internal.length} fichier(s))`;
+    const ico = { 'Google Drive': '☁️', 'OneDrive': '☁️', 'iCloud Drive': '☁️', 'Dropbox': '☁️', 'Clé USB / disque': '💾', 'Dossier': '📁' };
+    $('bdest').innerHTML = (b.destinations || []).length ? b.destinations.map((d, i) => `<div class="row" style="align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px">
+        <span style="font-size:20px">${ico[d.type] || '📁'}</span><div style="flex:1;min-width:200px"><b>${esc(d.type)}</b> <span class="muted">${esc(d.dir)}</span><br>
+        <span class="${d.last_ok ? 'ok' : 'muted'}">${d.last_ok ? '● Dernière copie : ' + fmt(d.last_ok) : 'Aucune copie pour le moment'}</span>${d.disponible ? '' : ' <span style="color:var(--err)">— absente (clé débranchée ?)</span>'}<span id="bver-${i}"></span></div>
+        <button data-bver="${i}">Vérifier</button><button data-bret="${i}">Retirer</button></div>`).join('')
+      : '<p class="muted" style="margin:4px 0">Aucune copie hors de ce PC.</p>';
+    document.querySelectorAll('[data-bver]').forEach(x => x.onclick = async () => {
+      const d = b.destinations[+x.dataset.bver], z = $('bver-' + x.dataset.bver); z.textContent = ' — vérification…';
+      try { const r = await api('/backup/verifier', { method: 'POST', body: JSON.stringify({ dir: d.dir }) });
+        z.innerHTML = r.ok ? ` — <span class="ok">✔ la dernière copie (${fmt(r.date)}) s’ouvre bien : ${r.patients} patient${r.patients > 1 ? "s" : ""}, ${r.consultations} consultation${r.consultations > 1 ? "s" : ""}</span>` : ` — <span style="color:var(--err)">✖ ${esc(r.error || 'copie illisible')}</span>`;
+      } catch (e) { z.textContent = ' — ' + e.message; }
+    });
+    document.querySelectorAll('[data-bret]').forEach(x => x.onclick = async () => {
+      const d = b.destinations[+x.dataset.bret];
+      if (!confirm('Ne plus copier les sauvegardes vers « ' + d.dir + ' » ?\n(Les fichiers déjà copiés restent en place.)')) return;
+      try { await api('/backup/external/retirer', { method: 'POST', body: JSON.stringify({ dir: d.dir }) }); loadBackup(); } catch (e) { alert(e.message); }
+    });
+    let cl = []; try { cl = await api('/backup/cloud'); } catch (e) {}
+    $('bcloud').innerHTML = cl.length && (b.destinations || []).length < 3 ? '<p class="muted" style="margin:8px 0 4px">Trouvé sur ce PC :</p>' + cl.map((c, i) => `<button data-bcl="${i}" style="margin:0 6px 6px 0">☁️ Copier aussi dans ${esc(c.type)}</button>`).join('') : '';
+    document.querySelectorAll('[data-bcl]').forEach(x => x.onclick = () => ajouterDest(cl[+x.dataset.bcl].dir));
+    $('bwarn').innerHTML = b.warnings.map(w => `<div class="warn">⚠️ ${esc(w)}</div>`).join('');
+  }
+  async function ajouterDest(dir) {
+    try { await api('/backup/external', { method: 'POST', body: JSON.stringify({ dir }) }); await api('/backup', { method: 'POST' }); toast('Destination ajoutée et sauvegarde copiée'); loadBackup(); } catch (e) { alert(e.message); }
+  }
+  $('brun').onclick = async () => { $('brun').disabled = true; try { await api('/backup', { method: 'POST' }); toast('Sauvegarde effectuée'); loadBackup(); } catch (e) { alert(e.message); } $('brun').disabled = false; };
+  $('bext-set').onclick = async () => {
+    if (!window.cabinetDesktop) return alert('Disponible uniquement sur le poste principal.');
+    const dir = await window.cabinetDesktop.chooseFolder(); if (!dir) return;
+    ajouterDest(dir);
+  };
+  $('exp').onclick = async () => {
+    if (!confirm("Cet export n'est PAS chiffré : il contient tous les dossiers patients en clair.\n\nÀ utiliser seulement pour changer de logiciel. Continuer ?")) return;
+    const r = await fetch('/local/v1/export', { headers: { Authorization: 'Bearer ' + tok } });
+    if (!r.ok) return alert('Export impossible');
+    const blob = await r.blob(); const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'cabinet-export-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  };
+  async function loadAudit() {
+    const rows = await api('/audit?limit=100');
+    $('audit').innerHTML = rows.map(a => `<tr><td>${fmt(a.ts)}</td><td>${esc(a.username || '')}</td><td>${esc(a.action)}</td><td>${esc(a.target || '')}</td><td>${esc(a.ip || '')}</td></tr>`).join('');
+  }
+  const ETATS = { essai: '🟢 Période d’essai', active: '🟢 Licence active', grace: '🟠 Licence expirée — période de grâce', expiree: '🔴 Licence expirée — lecture seule', essai_termine: '🔴 Essai terminé — lecture seule', autre_poste: '🔴 Licence d’un autre PC — lecture seule', developpement: '🛠️ Version de développement' };
+  async function loadLicence() {
+    const l = await api('/licence');
+    const dFr = d => esc(new Date(d + 'T12:00:00').toLocaleDateString('fr-FR'));
+    $('lic-etat').innerHTML = '<b>' + esc(ETATS[l.etat] || l.etat) + '</b>' +
+      (l.formule_libelle ? ' · formule ' + esc(l.formule_libelle) : l.offre_libelle && l.etat !== 'active' ? ' · ' + esc(l.offre_libelle) : '') +
+      (l.formule === 'vie' ? (l.maj_jusqu ? ' · mises à jour incluses jusqu’au ' + dFr(l.maj_jusqu) : '') : l.expire ? ' · jusqu’au ' + dFr(l.expire) : '') +
+      (l.postes !== undefined && l.etat !== 'developpement' ? ' · ' + l.postes + ' poste(s) secrétaire' : '');
+    $('lic-msg').innerHTML = l.message ? '<div class="warn">' + esc(l.message) + '</div>' : '';
+    $('lic-machine').textContent = l.machine;
+    try {
+      const T = await api('/licence/tarifs'), F = T.formules;
+      $('lic-tarifs').innerHTML = '<div style="margin-top:14px;padding:12px 14px;border:1px solid #d6e4f0;border-radius:10px;background:#f6fafd">' +
+        '<div style="font-weight:700;margin-bottom:6px">Tarifs (' + esc(T.devise) + ')</div>' +
+        '<ul style="margin:0 0 6px 18px;padding:0;line-height:1.6">' +
+        '<li><b>' + esc(F.annuelle.libelle) + '</b> : ' + F.annuelle.prix + ' par an, tout inclus (mises à jour, Anamnèse, 1 poste secrétaire)</li>' +
+        '<li><b>' + esc(F.fondateur.libelle) + '</b> : ' + F.fondateur.prix + ' par an, prix bloqué — réservé aux ' + F.fondateur.places + ' premiers médecins</li>' +
+        '<li><b>' + esc(F.vie.libelle) + '</b> : ' + F.vie.prix + ' en une fois, mises à jour incluses ' + F.vie.majMois + ' mois, puis ' + F.vie.majParAn + ' par an (facultatif)</li>' +
+        '<li>Poste secrétaire supplémentaire : ' + T.posteSupplementaire + ' par an · jeune installé (moins de 2 ans) : −' + Math.round(T.remiseJeuneInstalle * 100) + ' % · parrainage : ' + T.parrainageMoisOfferts + ' mois offerts au parrain et au filleul</li>' +
+        '</ul><div>Pour obtenir ou renouveler votre licence : <b>' + esc(T.contact.telephone) + '</b> · ' + esc(T.contact.courriel) + ', en indiquant le code de ce PC.</div></div>';
+    } catch (e) {}
+  }
+  $('lic-copy').onclick = () => { navigator.clipboard.writeText($('lic-machine').textContent).then(() => toast('Code copié')); };
+  $('lic-go').onclick = async () => {
+    try { await api('/licence', { method: 'POST', body: JSON.stringify({ licence: $('lic-texte').value }) }); $('lic-texte').value = ''; toast('Licence installée'); loadLicence(); }
+    catch (e) { alert(e.message); }
+  };
+  let TF = { base: [], actes: [] };
+  function tfLigne(kind, t, i) {
+    return `<div class="row" style="margin:4px 0;align-items:center"><input data-k="${kind}" data-i="${i}" data-f="l" value="${esc(t.l)}" style="flex:1;min-width:150px">` +
+      `<input data-k="${kind}" data-i="${i}" data-f="p" type="number" min="0" step="0.5" value="${Number(t.p)}" style="width:90px">` +
+      `<button data-del="${kind}" data-i="${i}" title="Supprimer">✕</button></div>`;
+  }
+  function tfRender() {
+    $('tf-base').innerHTML = TF.base.map((t, i) => tfLigne('base', t, i)).join('');
+    $('tf-actes').innerHTML = TF.actes.map((t, i) => tfLigne('actes', t, i)).join('');
+    document.querySelectorAll('#tarifs input[data-k]').forEach(inp => inp.oninput = () => {
+      const t = TF[inp.dataset.k][+inp.dataset.i]; t[inp.dataset.f] = inp.dataset.f === 'p' ? Number(inp.value) : inp.value;
+    });
+    document.querySelectorAll('#tarifs [data-del]').forEach(b => b.onclick = () => { TF[b.dataset.del].splice(+b.dataset.i, 1); tfRender(); });
+  }
+  async function loadTarifs() { const p = await api('/parametres'); TF = JSON.parse(JSON.stringify(p.tarifs)); tfRender(); }
+  $('tf-base-add').onclick = () => { TF.base.push({ l: 'Nouvelle consultation', p: 0 }); tfRender(); };
+  $('tf-actes-add').onclick = () => { TF.actes.push({ l: 'Nouvel acte', p: 0 }); tfRender(); };
+  $('tf-save').onclick = async () => {
+    try { await api('/parametres', { method: 'PUT', body: JSON.stringify({ tarifs: TF }) }); toast('Tarifs enregistrés — rechargez l’application pour les voir'); }
+    catch (e) { alert(e.message); }
+  };
+  const PF = ['titre', 'nom', 'prenom', 'specialite', 'adresse', 'complement', 'ville', 'telephone', 'telephone2', 'numOrdre', 'codeCnam', 'cabinetNom', 'typeCabinet'];
+  function apercu() {
+    const v = k => $('pf-' + k).value.trim();
+    $('pf-apercu').textContent = 'Aperçu en-tête : ' + [v('titre'), v('nom'), v('prenom')].filter(Boolean).join(' ') + ' — ' + v('specialite') + ' — ' + [v('adresse'), v('ville')].filter(Boolean).join(', ') + (v('telephone') ? ' — Tél : ' + [v('telephone'), v('telephone2')].filter(Boolean).join(' / ') : '');
+  }
+  async function loadProfil() {
+    const p = await api('/profil');
+    PF.forEach(k => { $('pf-' + k).value = p[k] || ''; $('pf-' + k).oninput = apercu; });
+    apercu();
+  }
+  $('pf-save').onclick = async () => {
+    const body = {}; PF.forEach(k => body[k] = $('pf-' + k).value);
+    if (!body.nom.trim()) return alert('Le nom est obligatoire.');
+    try { await api('/profil', { method: 'PUT', body: JSON.stringify(body) }); toast('Profil enregistré — rechargez l’application pour l’appliquer'); } catch (e) { alert(e.message); }
+  };
+  (async () => {
+    try {
+      const me = (await api('/me')).user;
+      if (me.role !== 'medecin') { document.querySelector('main').innerHTML = '<div class="card">Réservé au médecin.</div>'; return; }
+      await Promise.all([loadLicence(), loadProfil(), loadTarifs(), loadNet(), loadTel(), loadUsers(), loadBackup(), loadAudit()]);
+      if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
+    } catch (e) { if (e.message !== 'session') alert(e.message); }
+  })();
+</script>
+<script src="/affichage.js"></script>
+</body>
+</html>
