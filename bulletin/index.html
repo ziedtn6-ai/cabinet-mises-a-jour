@@ -268,6 +268,17 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
       return txt;
     });
   }
+  // Nom français de la section d'un résumé structuré (PubMed donne l'étiquette en anglais).
+  function sectionFr(lab){
+    var L=String(lab||"").toUpperCase();
+    if(/BACKGROUND|INTRODUCTION|CONTEXT|IMPORTANCE/.test(L)) return "Introduction";
+    if(/OBJECTIVE|AIM|PURPOSE|GOAL|QUESTION/.test(L)) return "Objectif";
+    if(/METHOD|DESIGN|SETTING|PARTICIPANT|INTERVENTION|MATERIAL|PATIENT|DATA SOURCE|STUDY SELECTION|MEASURE/.test(L)) return "Méthode";
+    if(/RESULT|FINDING|OUTCOME/.test(L)) return "Résultat";
+    if(/CONCLUSION|INTERPRETATION|RELEVANCE|IMPLICATION|SUMMARY/.test(L)) return "Conclusion";
+    // Étiquette déjà en français ou autre : on la garde telle quelle, en Capitale initiale.
+    var s=String(lab||"").toLowerCase(); return s.charAt(0).toUpperCase()+s.slice(1);
+  }
   function abstractDe(pmid){
     var url = EUTILS+"efetch.fcgi?db=pubmed&id="+pmid+"&retmode=xml";
     return fetchTextRetry(url).then(function(xml){
@@ -279,7 +290,7 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
         for(var i=0;i<nodes.length;i++){
           var lab=nodes[i].getAttribute("Label");
           var txt=(nodes[i].textContent||"").trim();
-          if(txt) parts.push((lab?("["+lab+"] "):"")+txt);
+          if(txt) parts.push((lab?(sectionFr(lab)+" : "):"")+txt);
         }
         return parts.join("\n\n");
       }catch(e){ return ""; }
@@ -343,8 +354,16 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
 
   // ---------- modèles Gemini : le premier qui répond est gardé (Google retire régulièrement les anciens) ----------
   // Pas de modèle « lite » pour la traduction : testé le 22/12/2026, il a déformé un terme médical (« apnée obstructive du bien »).
-  var MODELES = { texte:["gemini-3.5-flash","gemini-3.6-flash","gemini-3.7-flash","gemini-flash-latest"], voix:["gemini-3.8-flash-tts","gemini-2.5-flash-preview-tts"] };
+  var MODELES = { texte:["gemini-3.5-flash","gemini-3.6-flash","gemini-3.7-flash","gemini-flash-latest"], voix:["gemini-3.8-flash-tts","gemini-3.1-flash-tts-preview","gemini-2.5-flash-preview-tts"] };
   var DELAI = { texte:25000, voix:120000 };
+  // Gemini peut rendre un son coupé sans le dire (constaté le 01/01/2027 : environ 40 % du texte manquait).
+  // Une lecture complète ne dépasse pas 20 caractères par seconde : plus rapide = il manque du texte, on essaie le modèle suivant.
+  function verifierSon(c0, parts, texte){
+    var son=parts.filter(function(x){return x.inlineData;})[0]; if(!son) throw new Error("pas de son");
+    if(c0.finishReason && c0.finishReason!=="STOP") throw new Error("son interrompu");
+    var sec=son.inlineData.data.length*0.75/48000;
+    if(sec<texte.length/22) throw new Error("son incomplet");
+  }
   function appelGemini(genre, corps){
     var essais=MODELES[genre].slice(), key=$("apikey").value.trim();
     function suivant(err){
@@ -354,7 +373,8 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
         method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(corps),signal:ctl.signal
       }).then(function(r){ return r.json(); }).then(function(j){
         if(j.error) throw new Error(j.error.message||"Gemini");
-        var parts=(((j.candidates||[])[0]||{}).content||{}).parts||[]; if(!parts.length) throw new Error("réponse vide");
+        var c0=(j.candidates||[])[0]||{}, parts=(c0.content||{}).parts||[]; if(!parts.length) throw new Error("réponse vide");
+        if(genre==="voix") verifierSon(c0, parts, corps.contents[0].parts[0].text);
         clearTimeout(min); MODELES[genre]=[m].concat(MODELES[genre].filter(function(x){return x!==m;})); return parts;
       }).catch(function(e){ clearTimeout(min); MODELES[genre]=MODELES[genre].filter(function(x){return x!==m;}).concat([m]); return suivant(e); });
     }
@@ -365,8 +385,8 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
   // Gemini (clé du médecin) par groupes de 4 ; la traduction de secours tourne en parallèle et sert si Gemini tarde ou échoue.
   // Les traductions Gemini sont gardées sur l'appareil : le quota gratuit n'est pas redépensé à chaque ouverture.
   function cleReco(r){ return r.pmid ? "p"+r.pmid : "d"+(r.doi||r.id||r.titre); }
-  function lireCache(){ try{ return JSON.parse(LS.get("trad","{}"))||{}; }catch(e){ return {}; } }
-  function ecrireCache(c){ var k=Object.keys(c).sort(function(a,b){return c[b].j-c[a].j;}).slice(0,60), o={}; k.forEach(function(x){o[x]=c[x];}); LS.set("trad",JSON.stringify(o)); }
+  function lireCache(){ try{ return JSON.parse(LS.get("trad2","{}"))||{}; }catch(e){ return {}; } }
+  function ecrireCache(c){ var k=Object.keys(c).sort(function(a,b){return c[b].j-c[a].j;}).slice(0,60), o={}; k.forEach(function(x){o[x]=c[x];}); LS.set("trad2",JSON.stringify(o)); }
   function titrePropre(t){ return String(t||"").replace(/^\s*\[|\]\s*\.?\s*$/g,"").trim(); }
   function groupeGemini(g){
     var entree=g.map(function(r,i){ return {n:i,titre:titrePropre(r.titre),resume:r.abs||""}; });
@@ -438,6 +458,7 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
   }
   function charger(){
     if(EN_COURS) return; EN_COURS=true;
+    arreter(); if(L){ var ancien=L; L=null; liberer(ancien); } bouton("▶ Écouter le bulletin");
     LS.set("spec",sel.value); LS.set("periode",$("periode").value);
     var specObj = SPECS.filter(function(s){return s.id===sel.value;})[0];
     var reldate = $("periode").value;
@@ -509,10 +530,10 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
     var segs=[{txt:intro, lang:"fr", recoIdx:-1}], total=intro.length+FIN.length+90, lues=0;
     for(var i=0;i<DATA.length;i++){
       var r=DATA[i]; if(!r.titreFr || (r.abs && !r.trad)) continue; // jamais d'anglais lu à voix haute
-      var t=(r.trad||"").replace(/\[[^\]]+\]/g," ").replace(/\s+/g," ").trim();
-      if(t.length>700){ var c=t.slice(0,700), p=c.lastIndexOf(". "); t = p>250 ? c.slice(0,p+1) : c+"…"; }
+      // Lire tout le résumé, avec ses sections (Introduction, Objectif, Méthode, Résultat, Conclusion). On ne tronque pas.
+      var t=(r.trad||"").replace(/\s+/g," ").trim();
       var bloc="Recommandation "+(i+1)+". "+r.titreFr.replace(/[.\s]+$/,"")+". "+(r.source==="medrxiv"?"Attention, préprint non relu par les pairs. ":"")+(t||"Résumé non disponible, voir la source.");
-      if(total+bloc.length>4400) break;
+      if(total+bloc.length>60000) break;   // garde-fou très large : la synthèse est ensuite découpée en morceaux
       total+=bloc.length; lues++; segs.push({txt:bloc, lang:"fr", recoIdx:i});
     }
     if(lues<DATA.length) segs.push({txt:"Les autres publications sont à lire sur la page.", lang:"fr", recoIdx:-1});
@@ -527,55 +548,129 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
     return voices.filter(function(v){return /^en/i.test(v.lang);})[0] || null;
   }
 
-  function lireNav(){
-    if(!synth){ basculeInfo("La synthèse vocale n'est pas disponible ici. Ouvrez la page dans un navigateur."); return; }
-    synth.cancel();
-    document.querySelectorAll(".reco").forEach(function(r){r.classList.remove("speaking");});
-    var segs=texteBulletin();
-    function parle(i){
-      if(i>=segs.length) return;
-      var s=segs[i];
-      var u=new SpeechSynthesisUtterance(s.txt);
-      var v=voixPourLangue(s.lang);
-      if(v){ u.voice=v; u.lang=v.lang; } else { u.lang = s.lang==="fr" ? "fr-FR" : "en-US"; }
-      u.rate=0.95;
-      u.onstart=function(){ var c=$("reco"+s.recoIdx); if(c){ document.querySelectorAll(".reco.speaking").forEach(function(x){x.classList.remove("speaking");}); c.classList.add("speaking"); c.scrollIntoView({behavior:"smooth",block:"center"}); } };
-      u.onend=function(){ parle(i+1); };
-      u.onerror=function(){ parle(i+1); };
-      synth.speak(u);
-    }
-    parle(0);
+  // ---------- découpage ----------
+  // Phrases, puis morceaux de synthèse de 1 800 caractères au plus (au-delà, Gemini coupe parfois la fin) : le premier est joué dès qu'il est prêt, les suivants se préparent pendant l'écoute.
+  function phrases(segs, maxC){
+    var out=[];
+    segs.forEach(function(s){
+      var cur="";
+      // fin de phrase = ponctuation suivie d'un espace (un nombre comme « 0.85 » n'est jamais coupé)
+      String(s.txt).replace(/([.!?;:])\s+/g,"$1\n").split("\n").forEach(function(ph){
+        while(ph.length>maxC){ var c=ph.lastIndexOf(" ",maxC); if(c<40) c=maxC; if(cur){ out.push({txt:cur,recoIdx:s.recoIdx}); cur=""; } out.push({txt:ph.slice(0,c).trim(),recoIdx:s.recoIdx}); ph=ph.slice(c).trim(); }
+        if(cur && cur.length+1+ph.length>maxC){ out.push({txt:cur,recoIdx:s.recoIdx}); cur=""; }
+        cur=cur?cur+" "+ph:ph;
+      });
+      if(cur) out.push({txt:cur,recoIdx:s.recoIdx});
+    });
+    return out;
+  }
+  function morceauxVoix(ph, maxC){
+    var out=[], m=null;
+    ph.forEach(function(p){
+      if(!m || m.n+p.txt.length>maxC){ m={ph:[],n:0,url:null}; out.push(m); }
+      m.ph.push(p); m.n+=p.txt.length+1;
+    });
+    return out;
   }
 
-  // Voix naturelle Gemini (TTS). Sans clé ou en cas d'échec : repli sur la voix de l'appareil.
-  function lireIA(){
-    var key=$("apikey").value.trim();
-    if(!key){ lireNav(); return; }
-    var txt = texteBulletin().map(function(s){return s.txt;}).join(" ");
-    if(txt.length>4900) txt=txt.slice(0,4900);
-    if(PRET && PRET.txt===txt){ jouer(); return; }
-    $("play").disabled=true; $("play").textContent="⏳ Génération de la voix…";
-    appelGemini("voix",{contents:[{parts:[{text:txt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Charon"}}}}})
+  // ---------- lecteur ----------
+  // Les téléphones n'autorisent le son qu'après un appui : on garde un seul lecteur, débloqué au premier appui.
+  var LECTEUR=new Audio(), DEBLOQUE=false, L=null, JETON=0;
+  var SILENCE="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+  function debloquer(){ if(DEBLOQUE) return; DEBLOQUE=true; if(!LECTEUR.src){ LECTEUR.src=SILENCE; var p=LECTEUR.play(); if(p&&p.catch) p.catch(function(){}); } }
+  function bouton(t, gris){ $("play").textContent=t; $("play").disabled=!!gris; }
+  function eteindreSurbrillance(){ document.querySelectorAll(".reco.speaking").forEach(function(x){x.classList.remove("speaking");}); }
+  // L'écran reste allumé pendant l'écoute (sinon certains téléphones coupent la voix).
+  var VERROU=null;
+  function ecran(oui){
+    try{
+      if(oui && !VERROU && navigator.wakeLock){ VERROU="…"; navigator.wakeLock.request("screen").then(function(v){ if(VERROU==="…") VERROU=v; else v.release(); },function(){ VERROU=null; }); }
+      if(!oui && VERROU){ var v=VERROU; VERROU=null; if(v.release) v.release(); }
+    }catch(e){ VERROU=null; }
+  }
+
+  // Voix de l'appareil : lit une liste de phrases ; on peut l'arrêter et la reprendre.
+  function lireNav(ph, debut){
+    if(!synth){ bouton("▶ Écouter le bulletin"); basculeInfo("La synthèse vocale n'est pas disponible ici. Ouvrez la page dans un navigateur."); return; }
+    var jeton=++JETON; L.nav={ph:ph,pos:debut||0}; L.etat="nav";
+    synth.cancel(); eteindreSurbrillance(); bouton("🔊 Lecture en cours"); ecran(true);
+    (function parle(i){
+      if(jeton!==JETON) return;
+      L.nav.pos=i;
+      if(i>=ph.length){ fini(); return; }
+      var s=ph[i], u=new SpeechSynthesisUtterance(s.txt), v=voixPourLangue("fr");
+      if(v){ u.voice=v; u.lang=v.lang; } else u.lang="fr-FR";
+      u.rate=0.95;
+      u.onstart=function(){ if(jeton!==JETON) return; var c=$("reco"+s.recoIdx); if(c && !c.classList.contains("speaking")){ eteindreSurbrillance(); c.classList.add("speaking"); c.scrollIntoView({behavior:"smooth",block:"center"}); } };
+      u.onend=function(){ if(jeton===JETON) parle(i+1); };
+      u.onerror=function(e){
+        if(jeton!==JETON) return;
+        if(e && e.error==="not-allowed"){ JETON++; L.etat="arret"; ecran(false); bouton("▶ Touchez pour écouter"); return; }
+        parle(i+1);
+      };
+      synth.speak(u);
+    })(L.nav.pos);
+  }
+
+  function fini(){ L.etat="fini"; L.i=0; L.nav=null; eteindreSurbrillance(); ecran(false); bouton("▶ Réécouter le bulletin"); }
+
+  // Voix naturelle Gemini, morceau par morceau. Si Gemini s'arrête (quota gratuit), la voix de l'appareil continue au même endroit.
+  function generer(B, k){
+    if(B!==L || k>=B.m.length) return;
+    appelGemini("voix",{contents:[{parts:[{text:B.m[k].ph.map(function(p){return p.txt;}).join(" ")}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Charon"}}}}})
       .then(function(parts){
         var son=parts.filter(function(x){return x.inlineData;})[0]; if(!son) throw new Error("pas de son");
-        PRET={txt:txt, url:URL.createObjectURL(pcmToWavBlob(son.inlineData.data))}; // Gemini renvoie du PCM 24 kHz
-        LECTEUR.src=PRET.url; $("play").disabled=false; return jouer();
+        B.m[k].url=URL.createObjectURL(pcmToWavBlob(son.inlineData.data)); // Gemini renvoie du PCM 24 kHz
       })
-      .catch(function(e){ $("play").disabled=false; $("play").textContent="▶ Écouter le bulletin"; basculeInfo("Voix naturelle indisponible ("+e.message+"). Lecture avec la voix de l'appareil."); lireNav(); });
+      .then(function(){
+        if(B!==L){ liberer(B); return; }
+        if(B.etat==="attente" && B.i===k) jouerMorceau(k);
+        generer(B, k+1);
+      }, function(e){
+        if(B!==L) return;
+        B.panne=k; B.raison=e.message;
+        if(B.etat==="attente" && B.i===k) jouerMorceau(k);
+      });
   }
-  // Les téléphones n'autorisent le son qu'après un appui : on garde un seul lecteur, débloqué au premier appui.
-  var LECTEUR=new Audio(), PRET=null, DEBLOQUE=false;
-  var SILENCE="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
-  function debloquer(){ if(DEBLOQUE) return; DEBLOQUE=true; if(!PRET){ LECTEUR.src=SILENCE; var p=LECTEUR.play(); if(p&&p.catch) p.catch(function(){}); } }
-  function jouer(){
-    var p=LECTEUR.play();
-    return Promise.resolve(p).then(function(){ $("play").textContent="🔊 Lecture en cours"; }, function(){ $("play").textContent="▶ Touchez pour écouter"; });
+  function liberer(B){ B.m.forEach(function(m){ if(m.url) URL.revokeObjectURL(m.url); m.url=null; }); }
+  function jouerMorceau(k){
+    L.i=k;
+    if(k>=L.m.length){ fini(); return; }
+    var m=L.m[k];
+    if(m.url){
+      var jeton=++JETON; L.etat="audio"; if(LECTEUR.src!==m.url) LECTEUR.src=m.url;
+      ecran(true);
+      Promise.resolve(LECTEUR.play()).then(function(){ if(jeton===JETON) bouton("🔊 Lecture en cours"); }, function(){ if(jeton===JETON){ L.etat="arret"; ecran(false); bouton("▶ Touchez pour écouter"); } });
+      return;
+    }
+    if(L.panne>=0 && k>=L.panne){
+      basculeInfo("Voix naturelle indisponible (quota gratuit atteint ou service occupé). Lecture avec la voix de l'appareil.");
+      var reste=[]; L.m.slice(k).forEach(function(x){ reste=reste.concat(x.ph); });
+      lireNav(reste,0); return;
+    }
+    L.etat="attente"; bouton("⏳ Génération de la voix…", k===0);
   }
-  LECTEUR.addEventListener("ended",function(){ if(PRET) $("play").textContent="▶ Réécouter le bulletin"; });
+  LECTEUR.addEventListener("ended",function(){ if(L && L.etat==="audio" && LECTEUR.src===L.m[L.i].url) jouerMorceau(L.i+1); });
 
-  function pcmToWavBlob(b64){
-    var bin=atob(b64), n=bin.length, buf=new Uint8Array(n);
-    for(var i=0;i<n;i++) buf[i]=bin.charCodeAt(i);
+  function arreter(){
+    JETON++; if(synth) synth.cancel(); LECTEUR.pause(); ecran(false); eteindreSurbrillance();
+  }
+  function lire(){
+    if(!L){
+      var ph=phrases(texteBulletin(),220);
+      L={m:morceauxVoix(ph,1800), i:0, etat:"arret", panne:-1, nav:null};
+      if(!$("apikey").value.trim()){ lireNav(ph,0); return; }
+      jouerMorceau(0); generer(L,0); return;
+    }
+    if(L.etat==="audio"||L.etat==="nav"||L.etat==="attente") return; // déjà en lecture
+    if(L.nav){ lireNav(L.nav.ph, L.nav.pos); return; }
+    if(!$("apikey").value.trim() && !L.m[0].url){ L=null; lire(); return; }
+    jouerMorceau(L.i);
+  }
+
+  function b64ToBytes(b64){ var bin=atob(b64), n=bin.length, buf=new Uint8Array(n); for(var i=0;i<n;i++) buf[i]=bin.charCodeAt(i); return buf; }
+  function pcmToWavBlob(b64){ return pcmBytesToWav(b64ToBytes(b64)); }
+  function pcmBytesToWav(buf){
     var sr=24000, numCh=1, bps=2, dataLen=buf.length;
     var hdr=new ArrayBuffer(44), dv=new DataView(hdr);
     function ws(o,s){for(var i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));}
@@ -588,16 +683,10 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
 
   function basculeInfo(msg){ var w=el("div","warn",esc(msg)); var box=$("results"); box.insertBefore(w,box.firstChild); setTimeout(function(){ if(w.parentNode)w.parentNode.removeChild(w); },6000); }
 
-  $("play").addEventListener("click",function(){
-    if(!DATA.length) return;
-    debloquer();
-    if(PRET && !LECTEUR.paused && LECTEUR.src===PRET.url) return; // déjà en lecture
-    if(mode==="ia") lireIA(); else lireNav();
-  });
+  $("play").addEventListener("click",function(){ if(!DATA.length) return; debloquer(); lire(); });
   $("stopBtn").addEventListener("click",function(){
-    if(synth) synth.cancel();
-    LECTEUR.pause(); if(PRET) $("play").textContent="▶ Reprendre le bulletin";
-    document.querySelectorAll(".reco").forEach(function(r){r.classList.remove("speaking");});
+    arreter(); if(!L) return;
+    if(L.etat!=="fini"){ L.etat="arret"; bouton("▶ Reprendre le bulletin"); }
   });
 
   // ---------- mode mains libres (depuis le téléphone, en voiture) : ?auto=1 ----------
@@ -612,7 +701,7 @@ body.mainslibres #stopBtn{font-size:19px;padding:18px 22px;border-radius:14px}
       // clé présente → on charge la spécialité et on lit automatiquement, mains libres
       $("results").innerHTML='<div class="card"><div class="state"><span class="spin"></span><div style="margin-top:10px">Préparation de votre bulletin…</div></div></div>';
       charger().then(function(){
-        if(DATA.length){ if(mode==="ia") lireIA(); else lireNav(); }
+        if(DATA.length) lire();
       });
     }
   }

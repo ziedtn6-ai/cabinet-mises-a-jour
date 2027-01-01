@@ -69,7 +69,7 @@
         '<div class="breco-step">' +
           '1. <b>Scannez ce QR code</b> avec l\'appareil photo de votre téléphone.<br>' +
           '2. La <b>première fois</b>, collez votre clé Gemini gratuite (une seule fois) — à faire à l\'arrêt.<br>' +
-          '3. Ensuite, à chaque ouverture, le bulletin se <b>lit tout seul</b> : mains libres en conduisant.' +
+          '3. Ensuite, à chaque ouverture, le bulletin se <b>prépare tout seul</b>. Le téléphone peut demander <b>un appui</b> pour lancer le son : faites-le à l\'arrêt, avant de conduire.' +
         '</div>' +
         '<a class="breco-link" id="brecoLink" target="_blank" rel="noopener"></a>' +
         '<button class="breco-copy" onclick="window.copierLienBulletin()">📋 Copier le lien</button>' +
